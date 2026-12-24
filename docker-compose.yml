@@ -1,0 +1,52 @@
+name: meridian
+
+services:
+  postgres:
+    # The "-ha" image ships both TimescaleDB and PostGIS, with an arm64 build.
+    image: timescale/timescaledb-ha:pg16.16-ts2.32.3
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # This image keeps its data here, not in /var/lib/postgresql/data.
+      - postgres_data:/home/postgres/pgdata
+      # Init scripts run only when the data volume is empty.
+      - ./db/init/01_extensions.sql:/docker-entrypoint-initdb.d/01_extensions.sql:ro
+    healthcheck:
+      # -h forces TCP: during first-time setup Postgres listens only on a socket,
+      # so this does not report healthy before the init scripts have finished.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  redpanda:
+    image: redpandadata/redpanda:v26.2.8
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=1G
+      # Two listeners: a client reconnects to the address the broker advertises,
+      # and containers and the host need different addresses.
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:${REDPANDA_PORT:-19092}
+    ports:
+      - "127.0.0.1:${REDPANDA_PORT:-19092}:19092"
+    volumes:
+      - redpanda_data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health --exit-when-healthy"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  postgres_data:
+  redpanda_data:
