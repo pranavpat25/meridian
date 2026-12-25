@@ -14,3 +14,18 @@
 - **Decision:** `scripts/healthcheck.py` runs a query per extension and sends a message through a temporary topic.
 - **Reason:** an open port does not prove that extensions are installed or that a client can write and read.
 - **Trade-off:** it is slower than a port check and creates a topic each run, so Docker's own frequent checks stay light (`pg_isready`, `rpk cluster health`).
+
+## 4. Null readings are allowed; only impossible values are rejected
+- **Decision:** identity, time and mapping fields are required. Sensor readings may be null, and `lat`/`lon` must be both present or both null.
+- **Reason:** a vehicle with no GPS fix, or an OEM that lacks a field, still produces a usable event. Unlikely values are kept so anomaly rules can flag them.
+- **Trade-off:** every later consumer must handle nulls, and ranges are checked only in the model, so a direct SQL insert bypasses them.
+
+## 5. Primary key `(idempotency_key, ts)` on a hypertable
+- **Decision:** partition `canonical_events` on `ts` and use `(idempotency_key, ts)` as the primary key.
+- **Reason:** TimescaleDB requires the partition column in every unique index. The key is built from the device timestamp, so the same event always has the same `ts`.
+- **Trade-off:** if a corrected mapping parses the same raw timestamp differently, a replay would create a second row. This must be handled when replay is built (Milestone 3).
+
+## 6. Plain SQL migrations with a small runner
+- **Decision:** numbered SQL files applied by `meridian/migrate.py`, recorded in `schema_migrations`.
+- **Reason:** the whole mechanism is short enough to explain and needs no SQLAlchemy. Alembic is the usual alternative.
+- **Trade-off:** no automatic downgrades, no protection against two runners at once, and it is run by hand until the first app container exists.
