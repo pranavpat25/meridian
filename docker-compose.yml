@@ -78,6 +78,36 @@ services:
     # The worker exits when the stream fails; uncommitted messages are reread.
     restart: on-failure
 
+  # Runs once, applies new migrations and exits.
+  migrate:
+    build: .
+    command: ["python", "-m", "meridian.migrate"]
+    environment: &database
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  writer:
+    build: .
+    command: ["python", "-m", "meridian.writer"]
+    environment:
+      <<: *database
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+      CANONICAL_TOPIC: ${CANONICAL_TOPIC:-canonical.events}
+      REJECTED_TOPIC: ${REJECTED_TOPIC:-canonical.rejected}
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    # Exits when PostgreSQL or the stream fails; uncommitted events are reread.
+    restart: on-failure
+
 volumes:
   postgres_data:
   redpanda_data:

@@ -65,3 +65,28 @@
 - **Decision:** the Voltra adapter quarantines a payload that lacks a field, but accepts an explicit null for a sensor reading.
 - **Reason:** a missing field suggests the format changed; storing nulls would hide that.
 - **Trade-off:** a Voltra vehicle that legitimately omits a field is quarantined until the mapping allows it.
+
+## 14. The writer commits to the database before committing offsets
+- **Decision:** `meridian/writer.py` inserts up to 500 events in one transaction with `ON CONFLICT DO NOTHING`, and commits the Kafka offsets only afterwards.
+- **Reason:** a crash between the two repeats events, which the primary key ignores. The other order would lose them.
+- **Trade-off:** at-least-once delivery, so repeats cost some wasted inserts.
+
+## 15. If PostgreSQL is down, the writer exits and Docker restarts it
+- **Decision:** database and stream failures are not retried inside the worker. It exits without committing and `restart: on-failure` starts it again.
+- **Reason:** one recovery path, the same as a crash, and the same as the normalizer. A retry loop would also have to keep the consumer group membership alive.
+- **Trade-off:** noisy logs during an outage, and recovery waits for Docker's restart delay, which grows up to about a minute.
+
+## 16. Events the database refuses go to `canonical.rejected`
+- **Decision:** if a batch fails because of its data, the events are inserted one at a time, and the refused ones are published to `canonical.rejected` with a reason and their source location. That topic never expires.
+- **Reason:** one bad event must not block the rest or be dropped. It is kept apart from `quarantine.events`, which holds raw payloads of formats we cannot read.
+- **Trade-off:** someone has to watch a second topic. Only data, integrity and size-limit errors count as the event's fault; an unforeseen error of another kind would stall the writer (without losing anything).
+
+## 17. `canonical.events` now keeps data forever
+- **Decision:** replaces the default 7-day retention chosen for the normalizer.
+- **Reason:** once the normalizer has committed a raw offset, the canonical topic is the only queued copy. A writer outage longer than the retention would lose events.
+- **Trade-off:** more disk. A production system would use a long, finite retention and alert on writer lag.
+
+## 18. Migrations run in a one-shot `migrate` service
+- **Decision:** `docker compose up` runs `meridian.migrate` once; the writer starts only after it succeeds.
+- **Reason:** the schema is ready before anything writes, and only one process migrates.
+- **Trade-off:** one more service, and a failed migration blocks the writer until fixed.

@@ -9,26 +9,29 @@ quarantine; any problem with the stream stops the worker, and Docker restarts it
 
 import logging
 import os
-import signal
 from dataclasses import dataclass
 from datetime import datetime
 
-from confluent_kafka import Consumer, KafkaException, Message, TopicPartition
+from confluent_kafka import Consumer, Message
 from confluent_kafka.admin import AdminClient
 from dotenv import load_dotenv
-from pydantic import ValidationError
 
 from meridian import voltra_adapter
 from meridian.stream import (
+    MAX_REASON_CHARS,
     OutgoingMessage,
     Publisher,
+    commit_batch,
+    create_consumer,
     create_producer,
+    describe,
     ensure_topic,
+    location_headers,
+    raise_for_errors,
+    stop_requested,
 )
 
 BATCH_SIZE = 500
-# A reason can quote the payload; keep it from making the message too large.
-MAX_REASON_CHARS = 500
 ADAPTERS = {"voltra": voltra_adapter.to_canonical}
 
 logger = logging.getLogger("normalizer")
@@ -39,17 +42,6 @@ class Topics:
     raw: str
     canonical: str
     quarantine: str
-
-
-def describe(error: Exception) -> str:
-    if isinstance(error, ValidationError):
-        text = "; ".join(
-            f"{'.'.join(map(str, e['loc'])) or 'event'}: {e['msg']}"
-            for e in error.errors()
-        )
-    else:
-        text = str(error)
-    return f"{type(error).__name__}: {text}"[:MAX_REASON_CHARS]
 
 
 def convert(message: Message, topics: Topics) -> OutgoingMessage:
@@ -82,9 +74,7 @@ def convert(message: Message, topics: Topics) -> OutgoingMessage:
             headers=[
                 *(message.headers() or []),
                 ("reason", reason.encode(errors="replace")),
-                ("raw_topic", message.topic()),
-                ("raw_partition", str(message.partition())),
-                ("raw_offset", str(message.offset())),
+                *location_headers(message, "raw"),
             ],
         )
 
@@ -92,30 +82,12 @@ def convert(message: Message, topics: Topics) -> OutgoingMessage:
 def process_batch(
     consumer: Consumer, publisher: Publisher, messages: list[Message], topics: Topics
 ) -> None:
-    for message in messages:
-        if message.error():
-            raise KafkaException(message.error())
+    raise_for_errors(messages)
 
     # If this raises, nothing is committed and the batch is read again.
     publisher.publish([convert(message, topics) for message in messages])
 
-    # The committed offset is the next one to read, hence + 1.
-    next_offsets = {m.partition(): m.offset() + 1 for m in messages}
-    consumer.commit(
-        offsets=[TopicPartition(topics.raw, p, o) for p, o in next_offsets.items()],
-        asynchronous=False,
-    )
-
-
-def create_consumer(servers: str, group: str) -> Consumer:
-    return Consumer(
-        {
-            "bootstrap.servers": servers,
-            "group.id": group,
-            "enable.auto.commit": False,
-            "auto.offset.reset": "earliest",
-        }
-    )
+    commit_batch(consumer, messages)
 
 
 def main() -> None:
@@ -130,24 +102,16 @@ def main() -> None:
     admin = AdminClient({"bootstrap.servers": servers})
     ensure_topic(admin, topics.raw, keep_forever=True)
     ensure_topic(admin, topics.quarantine, keep_forever=True)
-    # Canonical events can be rebuilt from raw, so default retention is fine.
-    ensure_topic(admin, topics.canonical, keep_forever=False)
+    # Kept forever too: if the writer is down, nothing here may expire.
+    ensure_topic(admin, topics.canonical, keep_forever=True)
 
-    stopping = False
-
-    def stop(signum, frame):
-        nonlocal stopping
-        stopping = True
-
-    signal.signal(signal.SIGTERM, stop)  # sent by "docker compose stop"
-    signal.signal(signal.SIGINT, stop)
-
+    stopping = stop_requested()
     publisher = Publisher(create_producer(servers))
     consumer = create_consumer(servers, group="normalizer")
     consumer.subscribe([topics.raw])
     logger.info("reading %s", topics.raw)
     try:
-        while not stopping:
+        while not stopping():
             messages = consumer.consume(BATCH_SIZE, timeout=1)
             if messages:
                 process_batch(consumer, publisher, messages, topics)

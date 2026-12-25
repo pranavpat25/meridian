@@ -1,10 +1,19 @@
-"""Shared Redpanda code: topic setup and confirmed publishing."""
+"""Shared Redpanda code: topics, confirmed publishing and consuming."""
 
+import signal
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
-from confluent_kafka import KafkaError, KafkaException, Producer
+from confluent_kafka import (
+    Consumer,
+    KafkaError,
+    KafkaException,
+    Message,
+    Producer,
+    TopicPartition,
+)
 from confluent_kafka.admin import (
     AdminClient,
     AlterConfigOpType,
@@ -12,6 +21,7 @@ from confluent_kafka.admin import (
     ConfigResource,
     NewTopic,
 )
+from pydantic import ValidationError
 
 TIMEOUT_SECONDS = 10
 PARTITIONS = 3
@@ -20,6 +30,8 @@ KEEP_FOREVER = {"retention.ms": "-1", "retention.bytes": "-1"}
 # Ingest accepts 1,000,000 bytes. This leaves room for the headers quarantine
 # adds, and stays below the broker's own limit of 1,048,576.
 MAX_MESSAGE_BYTES = 1_040_000
+# A reason can quote a payload; keep it from making a message too large.
+MAX_REASON_CHARS = 500
 
 
 class PublishError(Exception):
@@ -111,3 +123,60 @@ class Publisher:
             raise PublishError(str(errors[0]))
         if not finished.is_set():
             raise PublishError("timed out waiting for confirmation")
+
+
+def create_consumer(servers: str, group: str) -> Consumer:
+    """A consumer that commits only when told to."""
+    return Consumer(
+        {
+            "bootstrap.servers": servers,
+            "group.id": group,
+            "enable.auto.commit": False,
+            "auto.offset.reset": "earliest",
+        }
+    )
+
+
+def raise_for_errors(messages: list[Message]) -> None:
+    for message in messages:
+        if message.error():
+            raise KafkaException(message.error())
+
+
+def commit_batch(consumer: Consumer, messages: list[Message]) -> None:
+    """Mark a batch of one topic as done."""
+    # The committed offset is the next one to read, hence + 1.
+    next_offsets = {(m.topic(), m.partition()): m.offset() + 1 for m in messages}
+    consumer.commit(
+        offsets=[TopicPartition(t, p, o) for (t, p), o in next_offsets.items()],
+        asynchronous=False,
+    )
+
+
+def location_headers(message: Message, prefix: str) -> list[tuple[str, str]]:
+    """Where a message came from, so a set-aside copy can be traced back."""
+    return [
+        (f"{prefix}_topic", message.topic()),
+        (f"{prefix}_partition", str(message.partition())),
+        (f"{prefix}_offset", str(message.offset())),
+    ]
+
+
+def describe(error: Exception) -> str:
+    """A short, readable reason for setting a message aside."""
+    if isinstance(error, ValidationError):
+        text = "; ".join(
+            f"{'.'.join(map(str, e['loc'])) or 'event'}: {e['msg']}"
+            for e in error.errors()
+        )
+    else:
+        text = str(error)
+    return f"{type(error).__name__}: {text}"[:MAX_REASON_CHARS]
+
+
+def stop_requested() -> Callable[[], bool]:
+    """Catch stop signals, so a worker can finish its batch and leave cleanly."""
+    stopping = threading.Event()
+    signal.signal(signal.SIGTERM, lambda *_: stopping.set())  # docker compose stop
+    signal.signal(signal.SIGINT, lambda *_: stopping.set())
+    return stopping.is_set
