@@ -29,3 +29,8 @@
 - **Decision:** numbered SQL files applied by `meridian/migrate.py`, recorded in `schema_migrations`.
 - **Reason:** the whole mechanism is short enough to explain and needs no SQLAlchemy. Alembic is the usual alternative.
 - **Trade-off:** no automatic downgrades, no protection against two runners at once, and it is run by hand until the first app container exists.
+
+## 7. A seeded simulator with hand-written routes
+- **Decision:** `simulators/voltra.py` moves vehicles along fixed waypoint loops, each vehicle with its own seeded random generator, and prints JSON lines.
+- **Reason:** repeatable output makes tests and debugging reliable, and it needs no routing service or new library. Speed, distance, odometer and battery stay consistent with each other.
+- **Trade-off:** routes are straight lines rather than roads, and there is no fault injection or HTTP sending yet.
