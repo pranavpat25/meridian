@@ -8,7 +8,9 @@ from confluent_kafka.admin import AdminClient, ConfigResource
 from dotenv import load_dotenv
 from fastapi.testclient import TestClient
 
-from meridian import ingest
+from meridian import ingest, stream
+
+MESSAGE = stream.OutgoingMessage("t", b"a", headers=[])
 
 
 class FakePublisher:
@@ -16,10 +18,10 @@ class FakePublisher:
         self.error = error
         self.batches = []
 
-    def publish(self, lines, headers):
+    def publish(self, messages):
         if self.error:
             raise self.error
-        self.batches.append((lines, dict(headers)))
+        self.batches.append(messages)
 
 
 class FakeProducer:
@@ -29,12 +31,17 @@ class FakeProducer:
         self.confirm, self.error = confirm, error
         self.pending = []
 
-    def produce(self, topic, value, headers, on_delivery):
+    def produce(self, topic, value, key, headers, on_delivery):
         self.pending.append(on_delivery)
 
     def poll(self, timeout):
         while self.confirm and self.pending:
             self.pending.pop()(self.error, None)
+
+
+@pytest.fixture(autouse=True)
+def raw_topic():
+    ingest.app.state.raw_topic = "raw"
 
 
 @pytest.fixture
@@ -51,8 +58,10 @@ def post(body, oem="voltra"):
 def test_lines_are_published_byte_for_byte(publisher):
     response = post(b'{"a": 1}\r\n\n  VLT,caf\xc3\xa9, x \nnot json\n')
     assert (response.status_code, response.json()) == (202, {"accepted": 3})
-    lines, headers = publisher.batches[0]
-    assert lines == [b'{"a": 1}', b"  VLT,caf\xc3\xa9, x ", b"not json"]
+    messages = publisher.batches[0]
+    headers = dict(messages[0].headers)
+    assert {m.topic for m in messages} == {"raw"}
+    assert [m.value for m in messages] == [b'{"a": 1}', b"  VLT,caf\xc3\xa9, x ", b"not json"]
     assert headers["oem"] == "voltra"
     assert headers["received_at"].endswith("+00:00")
 
@@ -78,13 +87,13 @@ def test_rejected_requests_publish_nothing(publisher, body, oem, status):
 
 
 def test_failed_publish_returns_503():
-    ingest.app.state.publisher = FakePublisher(ingest.PublishError("down"))
+    ingest.app.state.publisher = FakePublisher(stream.PublishError("down"))
     assert post(b"x").status_code == 503
 
 
 def test_publish_returns_once_all_are_confirmed():
     producer = FakeProducer()
-    ingest.Publisher(producer, "t").publish([b"a", b"b"], [])
+    stream.Publisher(producer).publish([MESSAGE, MESSAGE])
     assert producer.pending == []
 
 
@@ -94,9 +103,9 @@ def test_publish_returns_once_all_are_confirmed():
     ids=["no-reply", "error-reply"],
 )
 def test_publish_fails_without_confirmation(monkeypatch, producer):
-    monkeypatch.setattr(ingest, "TIMEOUT_SECONDS", 0.2)
-    with pytest.raises(ingest.PublishError):
-        ingest.Publisher(producer, "t").publish([b"a"], [])
+    monkeypatch.setattr(stream, "TIMEOUT_SECONDS", 0.2)
+    with pytest.raises(stream.PublishError):
+        stream.Publisher(producer).publish([MESSAGE])
 
 
 @pytest.fixture
@@ -130,10 +139,10 @@ def test_posted_lines_can_be_read_back(temp_topic):
 def test_existing_topic_is_changed_to_keep_data(temp_topic):
     admin = AdminClient({"bootstrap.servers": os.environ["KAFKA_BOOTSTRAP_SERVERS"]})
     admin.create_topics(
-        [ingest.NewTopic(temp_topic, 1, 1, config={"retention.ms": "1000"})]
+        [stream.NewTopic(temp_topic, 1, 1, config={"retention.ms": "1000"})]
     )[temp_topic].result(timeout=10)
 
-    ingest.ensure_topic(admin, temp_topic)
+    stream.ensure_topic(admin, temp_topic, keep_forever=True)
 
     resource = ConfigResource(ConfigResource.Type.TOPIC, temp_topic)
     config = admin.describe_configs([resource])[resource].result(timeout=10)
@@ -149,7 +158,7 @@ def read(topic, count):
         }
     )
     consumer.assign(
-        [TopicPartition(topic, p, 0) for p in range(ingest.PARTITIONS)]
+        [TopicPartition(topic, p, 0) for p in range(stream.PARTITIONS)]
     )
     messages, deadline = [], time.monotonic() + 10
     while len(messages) < count and time.monotonic() < deadline:

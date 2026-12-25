@@ -35,7 +35,7 @@ services:
       # Two listeners: a client reconnects to the address the broker advertises,
       # and containers and the host need different addresses.
       - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
-      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:${REDPANDA_PORT:-19092}
+      - --advertise-kafka-addr=internal://redpanda:9092,external://127.0.0.1:${REDPANDA_PORT:-19092}
     ports:
       - "127.0.0.1:${REDPANDA_PORT:-19092}:19092"
     volumes:
@@ -50,7 +50,7 @@ services:
   ingest:
     build: .
     environment:
-      # The address for containers, not the host's localhost:19092.
+      # The address for containers, not the one the host uses.
       KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
       RAW_TOPIC: ${RAW_TOPIC:-raw.events}
     ports:
@@ -63,6 +63,20 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+
+  normalizer:
+    build: .
+    command: ["python", "-m", "meridian.normalizer"]
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+      RAW_TOPIC: ${RAW_TOPIC:-raw.events}
+      CANONICAL_TOPIC: ${CANONICAL_TOPIC:-canonical.events}
+      QUARANTINE_TOPIC: ${QUARANTINE_TOPIC:-quarantine.events}
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    # The worker exits when the stream fails; uncommitted messages are reread.
+    restart: on-failure
 
 volumes:
   postgres_data:

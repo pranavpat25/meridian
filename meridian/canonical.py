@@ -3,9 +3,10 @@
 The table in db/migrations/ mirrors this model; a test keeps the two in step.
 """
 
+import json
 from datetime import datetime, timezone
 from typing import Annotated
-from uuid import UUID
+from uuid import UUID, uuid5
 
 from pydantic import (
     AwareDatetime,
@@ -19,6 +20,29 @@ from pydantic import (
 Text = Annotated[str, Field(min_length=1)]
 Percent = Annotated[float, Field(ge=0, le=100)]
 NonNegative = Annotated[float, Field(ge=0)]
+
+# Any fixed UUID works, but changing it would change every event_id.
+EVENT_NAMESPACE = UUID("6f1d2a52-3c0e-4c57-9a51-0f6f5b7f8d21")
+MAX_KEY_CHARS = 500
+
+
+def make_idempotency_key(oem: str, vehicle_id: str, ts: datetime, seq: int) -> str:
+    """Build the key that identifies one device message, however often it is sent."""
+    if type(seq) is not int:  # a bool is an int too, so isinstance is not enough
+        raise ValueError("sequence must be a whole number")
+    if ts.tzinfo is None:
+        raise ValueError("timestamp has no timezone")
+    # JSON quotes each part, so different values can never give the same key.
+    utc = ts.astimezone(timezone.utc).isoformat()
+    key = json.dumps([oem, vehicle_id, utc, seq], separators=(",", ":"))
+    if len(key) > MAX_KEY_CHARS:
+        raise ValueError(f"idempotency key is longer than {MAX_KEY_CHARS} characters")
+    return key
+
+
+def event_id_for(idempotency_key: str) -> UUID:
+    """The same key always gives the same ID, so reprocessing changes nothing."""
+    return uuid5(EVENT_NAMESPACE, idempotency_key)
 
 
 class CanonicalEvent(BaseModel):

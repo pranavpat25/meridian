@@ -6,8 +6,9 @@
 - **Trade-off:** it is a large image (about 860 MB to download) with tools we do not use.
 
 ## 2. Redpanda with two listeners
-- **Decision:** one dev-mode Redpanda broker, with `redpanda:9092` for containers and `localhost:19092` for the host.
+- **Decision:** one dev-mode Redpanda broker, with `redpanda:9092` for containers and `127.0.0.1:19092` for the host.
 - **Reason:** a Kafka client reconnects to the address the broker advertises, and `localhost` means something different inside a container. Redpanda needs no JVM or separate coordinator.
+- **Why not `localhost`:** it can resolve to IPv6 first, where Docker does not publish the port. That delayed some connections by up to 11 seconds and made a test time out.
 - **Trade-off:** one broker means no replication, and dev mode relaxes durability (it does not force every write to disk). A machine crash could lose acknowledged messages, so this must be revisited before measuring the "no event lost" goal.
 
 ## 3. The health check does real work
@@ -49,3 +50,18 @@
 - **Decision:** ingest creates `raw.events` (3 partitions) with time and size retention turned off.
 - **Reason:** raw events are never deleted, and Redpanda's default removes them after 7 days.
 - **Trade-off:** disk use grows without limit, and `docker compose down -v` still deletes everything.
+
+## 11. Bad payloads go to a `quarantine.events` topic
+- **Decision:** any error while converting a payload, expected or not, sends its original bytes to `quarantine.events` with the reason and the raw topic, partition and offset. That topic never expires data.
+- **Reason:** nothing is dropped, and one bad message cannot put the worker in a restart loop. The location lets us trace an entry back to its raw event.
+- **Trade-off:** a bug in an adapter quarantines good payloads instead of stopping the worker, so quarantine must be watched. A crash can add the same entry twice; the raw location identifies such repeats.
+
+## 12. Publish, then commit
+- **Decision:** the normalizer commits raw offsets only after the broker confirms the whole batch. If publishing fails it exits without committing, and Docker restarts it.
+- **Reason:** a crash can repeat messages but not lose them. `event_id` is derived from the idempotency key, so repeats are identical and storage can remove them.
+- **Trade-off:** `canonical.events` can contain duplicates. Kafka transactions would avoid that, but the writer must deduplicate anyway because clients also retry.
+
+## 13. A missing Voltra field is an error, a null reading is not
+- **Decision:** the Voltra adapter quarantines a payload that lacks a field, but accepts an explicit null for a sensor reading.
+- **Reason:** a missing field suggests the format changed; storing nulls would hide that.
+- **Trade-off:** a Voltra vehicle that legitimately omits a field is quarantined until the mapping allows it.
