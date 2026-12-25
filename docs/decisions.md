@@ -34,3 +34,18 @@
 - **Decision:** `simulators/voltra.py` moves vehicles along fixed waypoint loops, each vehicle with its own seeded random generator, and prints JSON lines.
 - **Reason:** repeatable output makes tests and debugging reliable, and it needs no routing service or new library. Speed, distance, odometer and battery stay consistent with each other.
 - **Trade-off:** routes are straight lines rather than roads, and there is no fault injection or HTTP sending yet.
+
+## 8. Ingest stores raw lines and acknowledges after the broker confirms
+- **Decision:** `POST /v1/ingest/{oem}` stores each line's exact bytes in `raw.events` with `oem` and `received_at` headers, and returns 202 only after every line is confirmed. Otherwise it returns 503.
+- **Reason:** no parsing means no payload can be rejected for its format, and a 202 means the broker has the data.
+- **Trade-off:** each request waits on the broker, a retried batch is stored twice in the raw topic, and messages have no key, so per-vehicle order is not guaranteed. In dev mode, confirmed does not mean written to disk.
+
+## 9. The normalizer builds the idempotency key
+- **Decision:** ingest does not compute the key; `SPEC.md` is updated to say so.
+- **Reason:** vehicle ID, time and sequence can only be read by knowing the format, and unknown formats have none.
+- **Trade-off:** duplicates travel through the raw stream and are removed at storage.
+
+## 10. The raw topic keeps data forever
+- **Decision:** ingest creates `raw.events` (3 partitions) with time and size retention turned off.
+- **Reason:** raw events are never deleted, and Redpanda's default removes them after 7 days.
+- **Trade-off:** disk use grows without limit, and `docker compose down -v` still deletes everything.

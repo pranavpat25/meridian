@@ -11,7 +11,7 @@ Every OEM sends vehicle data in its own shape: different field names, units, nes
 ### 1. Ingestion
 - HTTP ingest endpoint (FastAPI) that accepts raw OEM payloads in batches.
 - Every raw payload is written to the stream first, then acknowledged. Nothing is processed in the request path.
-- Each payload gets an idempotency key (OEM + vehicle ID + device timestamp + sequence), so a retry never creates a duplicate.
+- Each payload gets an idempotency key (OEM + vehicle ID + device timestamp + sequence), so a retry never creates a duplicate. The normalizer builds it, because reading those fields depends on the format. A retried batch can appear twice in the raw stream but is stored once.
 
 ### 2. Normalization
 - Normalizer workers read raw events from the stream and convert them to the canonical event.
