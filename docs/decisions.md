@@ -90,3 +90,8 @@
 - **Decision:** `docker compose up` runs `meridian.migrate` once; the writer starts only after it succeeds.
 - **Reason:** the schema is ready before anything writes, and only one process migrates.
 - **Trade-off:** one more service, and a failed migration blocks the writer until fixed.
+
+## 19. CI runs the same Compose stack as local development
+- **Decision:** GitHub Actions runs the unit tests, then starts `docker compose` and runs the integration and end-to-end tests.
+- **Reason:** one definition of the environment, and the first run starts from empty volumes, which a developer machine rarely does.
+- **Trade-off:** slower than mocked services, and the runner is amd64 while development is arm64.

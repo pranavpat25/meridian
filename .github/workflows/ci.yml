@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      # Local development defaults only; CI needs no secrets.
+      - run: cp .env.example .env
+      # Unit tests first: they need no containers and fail fast.
+      - run: pytest -v -m "not integration"
+      - run: docker compose up -d --build --wait
+      - run: pytest -v -m integration
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs --tail 200
