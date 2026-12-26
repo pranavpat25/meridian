@@ -95,3 +95,8 @@
 - **Decision:** GitHub Actions runs the unit tests, then starts `docker compose` and runs the integration and end-to-end tests.
 - **Reason:** one definition of the environment, and the first run starts from empty volumes, which a developer machine rarely does.
 - **Trade-off:** slower than mocked services, and the runner is amd64 while development is arm64.
+
+## 20. Test databases refuse connections before being dropped
+- **Decision:** the test fixture sets `ALLOW_CONNECTIONS false`, then drops with `FORCE`.
+- **Reason:** a TimescaleDB background worker could reconnect during the drop, which failed a test run intermittently.
+- **Trade-off:** none beyond one more statement.

@@ -18,7 +18,13 @@ def empty_db():
             with connect(name) as conn:
                 yield conn
         finally:
-            # FORCE disconnects TimescaleDB's background workers.
+            # TimescaleDB's background workers can reconnect while the database
+            # is being dropped, so refuse new connections first.
+            admin.execute(
+                sql.SQL("ALTER DATABASE {} ALLOW_CONNECTIONS false").format(
+                    sql.Identifier(name)
+                )
+            )
             admin.execute(
                 sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name))
             )
