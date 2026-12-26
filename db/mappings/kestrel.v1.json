@@ -1,0 +1,16 @@
+{
+  "format": "json",
+  "fields": {
+    "vehicle_id": {"path": "unit_id"},
+    "ts": {"path": "t_ms", "time_format": "epoch_ms"},
+    "seq": {"path": "sq"},
+    "lat": {"path": "lat"},
+    "lon": {"path": "lng"},
+    "heading_deg": {"path": "hdg"},
+    "speed_kmh": {"path": "spd_mph", "unit": "mph"},
+    "odometer_km": {"path": "odo_mi", "unit": "miles"},
+    "fuel_pct": {"path": "fuel_gal", "unit": "gallons", "percent_of": "tank_gal"},
+    "engine_temp_c": {"path": "coolant_f", "unit": "fahrenheit"},
+    "ignition_on": {"path": "ign"}
+  }
+}

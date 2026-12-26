@@ -45,10 +45,15 @@ def bearing_deg(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 
 class Vehicle:
+    """Movement shared by all brands; subclasses change only the payload."""
+
+    prefix = "VLT"
+    salt = ""  # keeps brands from driving identically with the same seed
+
     def __init__(self, number: int, seed: int):
         # Its own generator, so adding a vehicle does not change the others.
-        self.random = random.Random(f"{seed}-{number}")
-        self.id = f"VLT-{number:03d}"
+        self.random = random.Random(f"{self.salt}{seed}-{number}")
+        self.id = f"{self.prefix}-{number:03d}"
         self.route = ROUTES[(number - 1) % len(ROUTES)]
         self.leg = 0  # index of the waypoint last passed
         self.leg_km = 0.0  # distance driven since that waypoint
@@ -113,10 +118,15 @@ class Vehicle:
 
 
 def simulate(
-    vehicles: int, ticks: int, interval: int, seed: int, start: datetime
-) -> Iterator[dict]:
+    vehicles: int,
+    ticks: int,
+    interval: int,
+    seed: int,
+    start: datetime,
+    vehicle_class: type[Vehicle] = Vehicle,
+) -> Iterator:
     """Yield payloads tick by tick. At the first tick every vehicle is parked."""
-    fleet = [Vehicle(number, seed) for number in range(1, vehicles + 1)]
+    fleet = [vehicle_class(number, seed) for number in range(1, vehicles + 1)]
     start = start.astimezone(timezone.utc)
     for tick in range(ticks):
         time = start + timedelta(seconds=tick * interval)
@@ -124,6 +134,11 @@ def simulate(
             if tick:
                 vehicle.drive(interval)
             yield vehicle.payload(tick + 1, time)
+
+
+def encode(payload: dict | str) -> str:
+    """One payload as one line of text."""
+    return payload if isinstance(payload, str) else json.dumps(payload)
 
 
 def positive(text: str) -> int:
@@ -140,8 +155,9 @@ def timestamp(text: str) -> datetime:
     return value
 
 
-def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Print Voltra telemetry.")
+def run_cli(vehicle_class: type[Vehicle], argv: list[str] | None) -> None:
+    brand = vehicle_class.prefix
+    parser = argparse.ArgumentParser(description=f"Print {brand} telemetry.")
     parser.add_argument("--vehicles", type=positive, default=3)
     parser.add_argument("--ticks", type=positive, default=10)
     parser.add_argument("--interval", type=positive, default=5, help="seconds")
@@ -150,9 +166,13 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     start = args.start or datetime.now(timezone.utc)
     for payload in simulate(
-        args.vehicles, args.ticks, args.interval, args.seed, start
+        args.vehicles, args.ticks, args.interval, args.seed, start, vehicle_class
     ):
-        print(json.dumps(payload))
+        print(encode(payload))
+
+
+def main(argv: list[str] | None = None) -> None:
+    run_cli(Vehicle, argv)
 
 
 if __name__ == "__main__":
