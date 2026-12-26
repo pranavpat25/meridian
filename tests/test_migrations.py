@@ -19,6 +19,7 @@ def test_applies_once(empty_db):
         "006_postgis.sql",
         "007_geofences_alerts.sql",
         "008_stale.sql",
+        "009_vehicle_history_index.sql",
     ]
     assert migrate(empty_db) == []
 

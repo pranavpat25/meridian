@@ -175,3 +175,8 @@
 - **Decision:** durable topics set `write.caching=false`; consumers use a 10 s session timeout; long-running services restart. `tests/test_chaos.py` kills services with SIGKILL under load in a separate copy of the stack (`scripts/chaos.sh`) and checks every event is stored exactly once.
 - **Reason:** Redpanda's dev mode acknowledges before writing to disk, and "no loss" is a claim to test, not assume.
 - **Trade-off:** each write waits for the disk. The test kills processes, not the machine, so it does not prove safety against power loss.
+
+## 36. One index for vehicle history, added after measuring
+- **Decision:** `(oem, vehicle_id, ts DESC)` on `canonical_events`.
+- **Reason:** on 2,000,000 generated rows the trip query went from a median of 21.6 ms to 1.2 ms (`scripts/isolated.sh .venv/bin/python -m load.query_tuning`).
+- **Trade-off:** every insert maintains one more index; the load test figures include that cost.

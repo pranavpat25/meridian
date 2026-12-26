@@ -58,3 +58,10 @@ def test_parked_points_and_single_points_are_not_trips(db):
 def test_other_vehicles_are_separate(db):
     result = found(db, [event(0), event(10), event(5, vehicle_id="v2")])
     assert len(result) == 1
+
+
+def test_one_vehicle_history_is_indexed(db):
+    [definition] = db.execute(
+        "SELECT indexdef FROM pg_indexes WHERE indexname = 'canonical_events_vehicle'"
+    ).fetchone()
+    assert "(oem, vehicle_id, ts DESC)" in definition
