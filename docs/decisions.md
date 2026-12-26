@@ -100,3 +100,13 @@
 - **Decision:** the test fixture sets `ALLOW_CONNECTIONS false`, then drops with `FORCE`.
 - **Reason:** a TimescaleDB background worker could reconnect during the drop, which failed a test run intermittently.
 - **Trade-off:** none beyond one more statement.
+
+## 21. Mappings are declarative data in PostgreSQL
+- **Decision:** one JSON spec per OEM and version (`mappings` table), interpreted by `meridian/mappings.py`. The shipped specs live in `db/mappings/` and are seeded by `migrate`. The normalizer reloads them every 5 seconds and tries the newest version first.
+- **Reason:** a new format needs a row, not a deployment, and a spec cannot run code, so one proposed by an LLM is harmless to evaluate.
+- **Trade-off:** the engine only does what it was built for (paths, time formats, four unit conversions, a ratio). A format needing more logic needs an engine change.
+
+## 22. Fuel is stored as a percentage
+- **Decision:** a gallon reading becomes `fuel_pct` by dividing it by the tank capacity. Gallons convert to litres inside that calculation.
+- **Reason:** canonical v1 has no litres field, and changing the schema was not needed for any feature.
+- **Trade-off:** the absolute fuel volume is kept only in the raw payload.

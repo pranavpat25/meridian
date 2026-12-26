@@ -10,6 +10,7 @@ import psycopg
 from dotenv import load_dotenv
 
 from meridian.db import connect
+from meridian.mappings import seed_mappings
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "db" / "migrations"
 
@@ -40,10 +41,13 @@ def main() -> None:
     load_dotenv()
     with connect() as conn:
         applied = migrate(conn)
+        seeded = seed_mappings(conn)
     for name in applied:
         print(f"applied {name}")
     if not applied:
         print("nothing to apply")
+    if seeded:
+        print(f"added {seeded} mapping(s)")
 
 
 if __name__ == "__main__":

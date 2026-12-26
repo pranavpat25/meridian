@@ -9,14 +9,17 @@ quarantine; any problem with the stream stops the worker, and Docker restarts it
 
 import logging
 import os
+import time
 from dataclasses import dataclass
 from datetime import datetime
 
+import psycopg
 from confluent_kafka import Consumer, Message
 from confluent_kafka.admin import AdminClient
 from dotenv import load_dotenv
 
-from meridian import voltra_adapter
+from meridian.db import connect
+from meridian.mappings import Adapter, load_adapters
 from meridian.stream import (
     MAX_REASON_CHARS,
     OutgoingMessage,
@@ -32,7 +35,9 @@ from meridian.stream import (
 )
 
 BATCH_SIZE = 500
-ADAPTERS = {"voltra": voltra_adapter.to_canonical}
+MAPPING_REFRESH_SECONDS = 5
+# OEM name -> converter, loaded from the mappings table.
+ADAPTERS: dict[str, Adapter] = {}
 
 logger = logging.getLogger("normalizer")
 
@@ -90,6 +95,13 @@ def process_batch(
     commit_batch(consumer, messages)
 
 
+def refresh_adapters() -> None:
+    with connect() as conn:
+        loaded = load_adapters(conn)
+    ADAPTERS.clear()
+    ADAPTERS.update(loaded)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     load_dotenv()
@@ -106,12 +118,23 @@ def main() -> None:
     ensure_topic(admin, topics.canonical, keep_forever=True)
 
     stopping = stop_requested()
+    # Without mappings every payload would be quarantined, so fail if this does.
+    refresh_adapters()
+    refreshed = time.monotonic()
+
     publisher = Publisher(create_producer(servers))
     consumer = create_consumer(servers, group="normalizer")
     consumer.subscribe([topics.raw])
     logger.info("reading %s", topics.raw)
     try:
         while not stopping():
+            if time.monotonic() - refreshed >= MAPPING_REFRESH_SECONDS:
+                refreshed = time.monotonic()
+                try:
+                    refresh_adapters()
+                except psycopg.Error as error:
+                    # Keep working with the mappings already loaded.
+                    logger.warning("could not reload mappings: %s", error)
             messages = consumer.consume(BATCH_SIZE, timeout=1)
             if messages:
                 process_batch(consumer, publisher, messages, topics)

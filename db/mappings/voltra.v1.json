@@ -1,0 +1,16 @@
+{
+  "format": "json",
+  "fields": {
+    "vehicle_id": {"path": "vehicle.id"},
+    "ts": {"path": "msg.time", "time_format": "iso8601"},
+    "seq": {"path": "msg.seq"},
+    "lat": {"path": "position.latitude"},
+    "lon": {"path": "position.longitude"},
+    "heading_deg": {"path": "position.headingDeg"},
+    "speed_kmh": {"path": "motion.speedKmh"},
+    "odometer_km": {"path": "motion.odometerKm"},
+    "battery_pct": {"path": "ev.batteryPct"},
+    "engine_temp_c": {"path": "ev.motorTempC"},
+    "ignition_on": {"path": "status.ignition"}
+  }
+}

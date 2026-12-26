@@ -10,7 +10,10 @@ pytestmark = pytest.mark.integration
 
 
 def test_applies_once(empty_db):
-    assert migrate(empty_db) == ["001_canonical_events.sql"]
+    assert migrate(empty_db) == [
+        "001_canonical_events.sql",
+        "002_mappings.sql",
+    ]
     assert migrate(empty_db) == []
 
 

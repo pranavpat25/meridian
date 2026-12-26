@@ -64,20 +64,6 @@ services:
       timeout: 5s
       retries: 12
 
-  normalizer:
-    build: .
-    command: ["python", "-m", "meridian.normalizer"]
-    environment:
-      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
-      RAW_TOPIC: ${RAW_TOPIC:-raw.events}
-      CANONICAL_TOPIC: ${CANONICAL_TOPIC:-canonical.events}
-      QUARANTINE_TOPIC: ${QUARANTINE_TOPIC:-quarantine.events}
-    depends_on:
-      redpanda:
-        condition: service_healthy
-    # The worker exits when the stream fails; uncommitted messages are reread.
-    restart: on-failure
-
   # Runs once, applies new migrations and exits.
   migrate:
     build: .
@@ -91,6 +77,23 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  normalizer:
+    build: .
+    command: ["python", "-m", "meridian.normalizer"]
+    environment:
+      <<: *database
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+      RAW_TOPIC: ${RAW_TOPIC:-raw.events}
+      CANONICAL_TOPIC: ${CANONICAL_TOPIC:-canonical.events}
+      QUARANTINE_TOPIC: ${QUARANTINE_TOPIC:-quarantine.events}
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    # The worker exits when the stream fails; uncommitted messages are reread.
+    restart: on-failure
 
   writer:
     build: .

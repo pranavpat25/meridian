@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 
 from meridian import normalizer
 from meridian.canonical import CanonicalEvent, make_idempotency_key
+from meridian.mappings import build_adapters, seed_rows
 from meridian.normalizer import Topics, convert, create_consumer, process_batch
 from meridian.stream import (
     OutgoingMessage,
@@ -24,6 +25,12 @@ from tests.test_ingest import read
 TOPICS = Topics("raw", "canonical", "quarantine")
 START = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
 HEADERS = [("oem", b"voltra"), ("received_at", b"2026-01-01T12:00:01+00:00")]
+
+
+@pytest.fixture(autouse=True)
+def mappings(monkeypatch):
+    """The shipped mappings, as the worker would load them from the database."""
+    monkeypatch.setattr(normalizer, "ADAPTERS", build_adapters(seed_rows()))
 
 
 class RawMessage:
