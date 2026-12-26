@@ -1,0 +1,58 @@
+{
+ "samples": [
+  "{\"device\": {\"serial\": \"ZPH-001\"}, \"counter\": 200, \"recordedAt\": 1772352000, \"gps\": {\"latDeg\": 12.942793, \"lonDeg\": 77.627955, \"courseDeg\": 203.9}, \"velocity_mph\": 0.0, \"mileage\": 3318.615, \"socPercent\": 90.0, \"thermal\": {\"motor_f\": 82.4}, \"powerOn\": true}",
+  "{\"device\": {\"serial\": \"ZPH-002\"}, \"counter\": 200, \"recordedAt\": 1772352000, \"gps\": {\"latDeg\": 12.987739, \"lonDeg\": 77.570765, \"courseDeg\": 357.3}, \"velocity_mph\": 0.74, \"mileage\": 20133.458, \"socPercent\": 84.6, \"thermal\": {\"motor_f\": 82.5}, \"powerOn\": true}",
+  "{\"device\": {\"serial\": \"ZPH-001\"}, \"counter\": 201, \"recordedAt\": 1772352010, \"gps\": {\"latDeg\": 12.942655, \"lonDeg\": 77.627892, \"courseDeg\": 203.9}, \"velocity_mph\": 3.76, \"mileage\": 3318.625, \"socPercent\": 90.0, \"thermal\": {\"motor_f\": 82.8}, \"powerOn\": true}",
+  "{\"device\": {\"serial\": \"ZPH-002\"}, \"counter\": 201, \"recordedAt\": 1772352010, \"gps\": {\"latDeg\": 12.987773, \"lonDeg\": 77.570763, \"courseDeg\": 357.3}, \"velocity_mph\": 0.86, \"mileage\": 20133.46, \"socPercent\": 84.6, \"thermal\": {\"motor_f\": 82.5}, \"powerOn\": true}",
+  "{\"device\": {\"serial\": \"ZPH-001\"}, \"counter\": 202, \"recordedAt\": 1772352020, \"gps\": {\"latDeg\": 12.942449, \"lonDeg\": 77.627799, \"courseDeg\": 203.9}, \"velocity_mph\": 5.59, \"mileage\": 3318.641, \"socPercent\": 90.0, \"thermal\": {\"motor_f\": 83.3}, \"powerOn\": true}",
+  "{\"device\": {\"serial\": \"ZPH-002\"}, \"counter\": 202, \"recordedAt\": 1772352020, \"gps\": {\"latDeg\": 12.987949, \"lonDeg\": 77.570754, \"courseDeg\": 357.3}, \"velocity_mph\": 4.37, \"mileage\": 20133.472, \"socPercent\": 84.6, \"thermal\": {\"motor_f\": 83.0}, \"powerOn\": true}",
+  "{\"device\": {\"serial\": \"ZPH-001\"}, \"counter\": 203, \"recordedAt\": 1772352030, \"gps\": {\"latDeg\": 12.942193, \"lonDeg\": 77.627682, \"courseDeg\": 203.9}, \"velocity_mph\": 6.98, \"mileage\": 3318.66, \"socPercent\": 90.0, \"thermal\": {\"motor_f\": 83.9}, \"powerOn\": true}",
+  "{\"device\": {\"serial\": \"ZPH-002\"}, \"counter\": 203, \"recordedAt\": 1772352030, \"gps\": {\"latDeg\": 12.988289, \"lonDeg\": 77.570738, \"courseDeg\": 357.3}, \"velocity_mph\": 8.46, \"mileage\": 20133.496, \"socPercent\": 84.6, \"thermal\": {\"motor_f\": 83.7}, \"powerOn\": true}",
+  "{\"device\": {\"serial\": \"ZPH-001\"}, \"counter\": 204, \"recordedAt\": 1772352040, \"gps\": {\"latDeg\": 12.94182, \"lonDeg\": 77.627512, \"courseDeg\": 203.9}, \"velocity_mph\": 10.14, \"mileage\": 3318.688, \"socPercent\": 90.0, \"thermal\": {\"motor_f\": 84.7}, \"powerOn\": true}",
+  "{\"device\": {\"serial\": \"ZPH-002\"}, \"counter\": 204, \"recordedAt\": 1772352040, \"gps\": {\"latDeg\": 12.988653, \"lonDeg\": 77.57072, \"courseDeg\": 357.3}, \"velocity_mph\": 9.07, \"mileage\": 20133.521, \"socPercent\": 84.6, \"thermal\": {\"motor_f\": 84.5}, \"powerOn\": true}",
+  "{\"device\": {\"serial\": \"ZPH-001\"}, \"counter\": 205, \"recordedAt\": 1772352050, \"gps\": {\"latDeg\": 12.94133, \"lonDeg\": 77.627289, \"courseDeg\": 203.9}, \"velocity_mph\": 13.33, \"mileage\": 3318.725, \"socPercent\": 90.0, \"thermal\": {\"motor_f\": 85.8}, \"powerOn\": true}",
+  "{\"device\": {\"serial\": \"ZPH-002\"}, \"counter\": 205, \"recordedAt\": 1772352050, \"gps\": {\"latDeg\": 12.989151, \"lonDeg\": 77.570696, \"courseDeg\": 357.3}, \"velocity_mph\": 12.4, \"mileage\": 20133.555, \"socPercent\": 84.6, \"thermal\": {\"motor_f\": 85.5}, \"powerOn\": true}"
+ ],
+ "expected": {
+  "format": "json",
+  "fields": {
+   "vehicle_id": {
+    "path": "device.serial"
+   },
+   "ts": {
+    "path": "recordedAt",
+    "time_format": "epoch_s"
+   },
+   "seq": {
+    "path": "counter"
+   },
+   "lat": {
+    "path": "gps.latDeg"
+   },
+   "lon": {
+    "path": "gps.lonDeg"
+   },
+   "heading_deg": {
+    "path": "gps.courseDeg"
+   },
+   "speed_kmh": {
+    "path": "velocity_mph",
+    "unit": "mph"
+   },
+   "odometer_km": {
+    "path": "mileage",
+    "unit": "miles"
+   },
+   "battery_pct": {
+    "path": "socPercent"
+   },
+   "engine_temp_c": {
+    "path": "thermal.motor_f",
+    "unit": "fahrenheit"
+   },
+   "ignition_on": {
+    "path": "powerOn"
+   }
+  }
+ }
+}

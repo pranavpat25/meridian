@@ -1,0 +1,52 @@
+{
+ "samples": [
+  "{\"vehicleId\": \"U01\", \"sequence\": 100, \"timestamp\": \"2026-03-01T08:00:00Z\", \"latitude\": 12.965778, \"longitude\": 77.597767, \"speed\": 0.0, \"heading\": 40.0, \"odometer\": 23908.561, \"battery\": 75.1, \"ignition\": true}",
+  "{\"vehicleId\": \"U02\", \"sequence\": 100, \"timestamp\": \"2026-03-01T08:00:00Z\", \"latitude\": 12.977372, \"longitude\": 77.571267, \"speed\": 12.4, \"heading\": 357.3, \"odometer\": 3271.119, \"battery\": 91.3, \"ignition\": true}",
+  "{\"vehicleId\": \"U01\", \"sequence\": 101, \"timestamp\": \"2026-03-01T08:00:10Z\", \"latitude\": 12.965778, \"longitude\": 77.597767, \"speed\": 0.0, \"heading\": 40.0, \"odometer\": 23908.561, \"battery\": 75.1, \"ignition\": true}",
+  "{\"vehicleId\": \"U02\", \"sequence\": 101, \"timestamp\": \"2026-03-01T08:00:10Z\", \"latitude\": 12.977584, \"longitude\": 77.571257, \"speed\": 8.5, \"heading\": 357.3, \"odometer\": 3271.143, \"battery\": 91.3, \"ignition\": true}",
+  "{\"vehicleId\": \"U01\", \"sequence\": 102, \"timestamp\": \"2026-03-01T08:00:20Z\", \"latitude\": 12.965778, \"longitude\": 77.597767, \"speed\": 0.0, \"heading\": 40.0, \"odometer\": 23908.561, \"battery\": 75.1, \"ignition\": true}",
+  "{\"vehicleId\": \"U02\", \"sequence\": 102, \"timestamp\": \"2026-03-01T08:00:20Z\", \"latitude\": 12.977632, \"longitude\": 77.571255, \"speed\": 1.9, \"heading\": 357.3, \"odometer\": 3271.148, \"battery\": 91.3, \"ignition\": true}",
+  "{\"vehicleId\": \"U01\", \"sequence\": 103, \"timestamp\": \"2026-03-01T08:00:30Z\", \"latitude\": 12.965866, \"longitude\": 77.597843, \"speed\": 4.6, \"heading\": 40.0, \"odometer\": 23908.573, \"battery\": 75.1, \"ignition\": true}",
+  "{\"vehicleId\": \"U02\", \"sequence\": 103, \"timestamp\": \"2026-03-01T08:00:30Z\", \"latitude\": 12.977646, \"longitude\": 77.571254, \"speed\": 0.5, \"heading\": 357.3, \"odometer\": 3271.15, \"battery\": 91.3, \"ignition\": true}",
+  "{\"vehicleId\": \"U01\", \"sequence\": 104, \"timestamp\": \"2026-03-01T08:00:40Z\", \"latitude\": 12.966012, \"longitude\": 77.597968, \"speed\": 7.6, \"heading\": 40.0, \"odometer\": 23908.595, \"battery\": 75.1, \"ignition\": true}",
+  "{\"vehicleId\": \"U02\", \"sequence\": 104, \"timestamp\": \"2026-03-01T08:00:40Z\", \"latitude\": 12.977831, \"longitude\": 77.571245, \"speed\": 7.4, \"heading\": 357.3, \"odometer\": 3271.171, \"battery\": 91.2, \"ignition\": true}",
+  "{\"vehicleId\": \"U01\", \"sequence\": 105, \"timestamp\": \"2026-03-01T08:00:50Z\", \"latitude\": 12.966257, \"longitude\": 77.598179, \"speed\": 12.8, \"heading\": 40.0, \"odometer\": 23908.63, \"battery\": 75.0, \"ignition\": true}",
+  "{\"vehicleId\": \"U02\", \"sequence\": 105, \"timestamp\": \"2026-03-01T08:00:50Z\", \"latitude\": 12.978192, \"longitude\": 77.571228, \"speed\": 14.5, \"heading\": 357.3, \"odometer\": 3271.211, \"battery\": 91.2, \"ignition\": true}"
+ ],
+ "expected": {
+  "format": "json",
+  "fields": {
+   "vehicle_id": {
+    "path": "vehicleId"
+   },
+   "seq": {
+    "path": "sequence"
+   },
+   "ts": {
+    "path": "timestamp",
+    "time_format": "iso8601"
+   },
+   "lat": {
+    "path": "latitude"
+   },
+   "lon": {
+    "path": "longitude"
+   },
+   "speed_kmh": {
+    "path": "speed"
+   },
+   "heading_deg": {
+    "path": "heading"
+   },
+   "odometer_km": {
+    "path": "odometer"
+   },
+   "battery_pct": {
+    "path": "battery"
+   },
+   "ignition_on": {
+    "path": "ignition"
+   }
+  }
+ }
+}

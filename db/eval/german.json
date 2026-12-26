@@ -1,0 +1,55 @@
+{
+ "samples": [
+  "{\"fahrzeug\": \"U01\", \"zaehler\": 100, \"zeit\": \"2026-03-01T08:00:00Z\", \"breite\": 12.965778, \"laenge\": 77.597767, \"tempo\": 0.0, \"kurs\": 40.0, \"kilometerstand\": 23908.561, \"tankfuellung\": 75.1, \"motortemperatur\": 73.2, \"zuendung\": true}",
+  "{\"fahrzeug\": \"U02\", \"zaehler\": 100, \"zeit\": \"2026-03-01T08:00:00Z\", \"breite\": 12.977372, \"laenge\": 77.571267, \"tempo\": 12.4, \"kurs\": 357.3, \"kilometerstand\": 3271.119, \"tankfuellung\": 91.3, \"motortemperatur\": 73.9, \"zuendung\": true}",
+  "{\"fahrzeug\": \"U01\", \"zaehler\": 101, \"zeit\": \"2026-03-01T08:00:10Z\", \"breite\": 12.965778, \"laenge\": 77.597767, \"tempo\": 0.0, \"kurs\": 40.0, \"kilometerstand\": 23908.561, \"tankfuellung\": 75.1, \"motortemperatur\": 73.2, \"zuendung\": true}",
+  "{\"fahrzeug\": \"U02\", \"zaehler\": 101, \"zeit\": \"2026-03-01T08:00:10Z\", \"breite\": 12.977584, \"laenge\": 77.571257, \"tempo\": 8.5, \"kurs\": 357.3, \"kilometerstand\": 3271.143, \"tankfuellung\": 91.3, \"motortemperatur\": 74.1, \"zuendung\": true}",
+  "{\"fahrzeug\": \"U01\", \"zaehler\": 102, \"zeit\": \"2026-03-01T08:00:20Z\", \"breite\": 12.965778, \"laenge\": 77.597767, \"tempo\": 0.0, \"kurs\": 40.0, \"kilometerstand\": 23908.561, \"tankfuellung\": 75.1, \"motortemperatur\": 73.1, \"zuendung\": true}",
+  "{\"fahrzeug\": \"U02\", \"zaehler\": 102, \"zeit\": \"2026-03-01T08:00:20Z\", \"breite\": 12.977632, \"laenge\": 77.571255, \"tempo\": 1.9, \"kurs\": 357.3, \"kilometerstand\": 3271.148, \"tankfuellung\": 91.3, \"motortemperatur\": 74.1, \"zuendung\": true}",
+  "{\"fahrzeug\": \"U01\", \"zaehler\": 103, \"zeit\": \"2026-03-01T08:00:30Z\", \"breite\": 12.965866, \"laenge\": 77.597843, \"tempo\": 4.6, \"kurs\": 40.0, \"kilometerstand\": 23908.573, \"tankfuellung\": 75.1, \"motortemperatur\": 73.3, \"zuendung\": true}",
+  "{\"fahrzeug\": \"U02\", \"zaehler\": 103, \"zeit\": \"2026-03-01T08:00:30Z\", \"breite\": 12.977646, \"laenge\": 77.571254, \"tempo\": 0.5, \"kurs\": 357.3, \"kilometerstand\": 3271.15, \"tankfuellung\": 91.3, \"motortemperatur\": 74.0, \"zuendung\": true}",
+  "{\"fahrzeug\": \"U01\", \"zaehler\": 104, \"zeit\": \"2026-03-01T08:00:40Z\", \"breite\": 12.966012, \"laenge\": 77.597968, \"tempo\": 7.6, \"kurs\": 40.0, \"kilometerstand\": 23908.595, \"tankfuellung\": 75.1, \"motortemperatur\": 73.5, \"zuendung\": true}",
+  "{\"fahrzeug\": \"U02\", \"zaehler\": 104, \"zeit\": \"2026-03-01T08:00:40Z\", \"breite\": 12.977831, \"laenge\": 77.571245, \"tempo\": 7.4, \"kurs\": 357.3, \"kilometerstand\": 3271.171, \"tankfuellung\": 91.2, \"motortemperatur\": 74.2, \"zuendung\": true}",
+  "{\"fahrzeug\": \"U01\", \"zaehler\": 105, \"zeit\": \"2026-03-01T08:00:50Z\", \"breite\": 12.966257, \"laenge\": 77.598179, \"tempo\": 12.8, \"kurs\": 40.0, \"kilometerstand\": 23908.63, \"tankfuellung\": 75.0, \"motortemperatur\": 73.9, \"zuendung\": true}",
+  "{\"fahrzeug\": \"U02\", \"zaehler\": 105, \"zeit\": \"2026-03-01T08:00:50Z\", \"breite\": 12.978192, \"laenge\": 77.571228, \"tempo\": 14.5, \"kurs\": 357.3, \"kilometerstand\": 3271.211, \"tankfuellung\": 91.2, \"motortemperatur\": 74.6, \"zuendung\": true}"
+ ],
+ "expected": {
+  "format": "json",
+  "fields": {
+   "vehicle_id": {
+    "path": "fahrzeug"
+   },
+   "seq": {
+    "path": "zaehler"
+   },
+   "ts": {
+    "path": "zeit",
+    "time_format": "iso8601"
+   },
+   "lat": {
+    "path": "breite"
+   },
+   "lon": {
+    "path": "laenge"
+   },
+   "speed_kmh": {
+    "path": "tempo"
+   },
+   "heading_deg": {
+    "path": "kurs"
+   },
+   "odometer_km": {
+    "path": "kilometerstand"
+   },
+   "fuel_pct": {
+    "path": "tankfuellung"
+   },
+   "engine_temp_c": {
+    "path": "motortemperatur"
+   },
+   "ignition_on": {
+    "path": "zuendung"
+   }
+  }
+ }
+}

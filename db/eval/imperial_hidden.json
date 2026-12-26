@@ -1,0 +1,49 @@
+{
+ "samples": [
+  "{\"asset\": \"U01\", \"idx\": 100, \"time\": \"2026-03-01T08:00:00Z\", \"lat\": 12.965778, \"lon\": 77.597767, \"speed\": 0.0, \"odometer\": 14856.091, \"engineTemp\": 163.8}",
+  "{\"asset\": \"U02\", \"idx\": 100, \"time\": \"2026-03-01T08:00:00Z\", \"lat\": 12.977372, \"lon\": 77.571267, \"speed\": 7.71, \"odometer\": 2032.579, \"engineTemp\": 165.0}",
+  "{\"asset\": \"U01\", \"idx\": 101, \"time\": \"2026-03-01T08:00:10Z\", \"lat\": 12.965778, \"lon\": 77.597767, \"speed\": 0.0, \"odometer\": 14856.091, \"engineTemp\": 163.8}",
+  "{\"asset\": \"U02\", \"idx\": 101, \"time\": \"2026-03-01T08:00:10Z\", \"lat\": 12.977584, \"lon\": 77.571257, \"speed\": 5.28, \"odometer\": 2032.594, \"engineTemp\": 165.4}",
+  "{\"asset\": \"U01\", \"idx\": 102, \"time\": \"2026-03-01T08:00:20Z\", \"lat\": 12.965778, \"lon\": 77.597767, \"speed\": 0.0, \"odometer\": 14856.091, \"engineTemp\": 163.6}",
+  "{\"asset\": \"U02\", \"idx\": 102, \"time\": \"2026-03-01T08:00:20Z\", \"lat\": 12.977632, \"lon\": 77.571255, \"speed\": 1.18, \"odometer\": 2032.597, \"engineTemp\": 165.4}",
+  "{\"asset\": \"U01\", \"idx\": 103, \"time\": \"2026-03-01T08:00:30Z\", \"lat\": 12.965866, \"lon\": 77.597843, \"speed\": 2.86, \"odometer\": 14856.099, \"engineTemp\": 163.9}",
+  "{\"asset\": \"U02\", \"idx\": 103, \"time\": \"2026-03-01T08:00:30Z\", \"lat\": 12.977646, \"lon\": 77.571254, \"speed\": 0.31, \"odometer\": 2032.598, \"engineTemp\": 165.2}",
+  "{\"asset\": \"U01\", \"idx\": 104, \"time\": \"2026-03-01T08:00:40Z\", \"lat\": 12.966012, \"lon\": 77.597968, \"speed\": 4.72, \"odometer\": 14856.112, \"engineTemp\": 164.3}",
+  "{\"asset\": \"U02\", \"idx\": 104, \"time\": \"2026-03-01T08:00:40Z\", \"lat\": 12.977831, \"lon\": 77.571245, \"speed\": 4.6, \"odometer\": 2032.611, \"engineTemp\": 165.6}",
+  "{\"asset\": \"U01\", \"idx\": 105, \"time\": \"2026-03-01T08:00:50Z\", \"lat\": 12.966257, \"lon\": 77.598179, \"speed\": 7.95, \"odometer\": 14856.134, \"engineTemp\": 165.0}",
+  "{\"asset\": \"U02\", \"idx\": 105, \"time\": \"2026-03-01T08:00:50Z\", \"lat\": 12.978192, \"lon\": 77.571228, \"speed\": 9.01, \"odometer\": 2032.636, \"engineTemp\": 166.3}"
+ ],
+ "expected": {
+  "format": "json",
+  "fields": {
+   "vehicle_id": {
+    "path": "asset"
+   },
+   "seq": {
+    "path": "idx"
+   },
+   "ts": {
+    "path": "time",
+    "time_format": "iso8601"
+   },
+   "lat": {
+    "path": "lat"
+   },
+   "lon": {
+    "path": "lon"
+   },
+   "speed_kmh": {
+    "path": "speed",
+    "unit": "mph"
+   },
+   "odometer_km": {
+    "path": "odometer",
+    "unit": "miles"
+   },
+   "engine_temp_c": {
+    "path": "engineTemp",
+    "unit": "fahrenheit"
+   }
+  }
+ }
+}

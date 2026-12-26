@@ -1,0 +1,54 @@
+{
+ "samples": [
+  "{\"truck\": \"U01\", \"msgNo\": 100, \"sentAtMillis\": 1772352000000, \"position\": {\"y\": 12.965778, \"x\": 77.597767}, \"groundSpeed\": 0.0, \"distanceTotal\": 14856.091, \"tank\": {\"level\": 19.526, \"size\": 26}, \"coolant\": 163.8}",
+  "{\"truck\": \"U02\", \"msgNo\": 100, \"sentAtMillis\": 1772352000000, \"position\": {\"y\": 12.977372, \"x\": 77.571267}, \"groundSpeed\": 7.71, \"distanceTotal\": 2032.579, \"tank\": {\"level\": 23.738, \"size\": 26}, \"coolant\": 165.0}",
+  "{\"truck\": \"U01\", \"msgNo\": 101, \"sentAtMillis\": 1772352010000, \"position\": {\"y\": 12.965778, \"x\": 77.597767}, \"groundSpeed\": 0.0, \"distanceTotal\": 14856.091, \"tank\": {\"level\": 19.526, \"size\": 26}, \"coolant\": 163.8}",
+  "{\"truck\": \"U02\", \"msgNo\": 101, \"sentAtMillis\": 1772352010000, \"position\": {\"y\": 12.977584, \"x\": 77.571257}, \"groundSpeed\": 5.28, \"distanceTotal\": 2032.594, \"tank\": {\"level\": 23.738, \"size\": 26}, \"coolant\": 165.4}",
+  "{\"truck\": \"U01\", \"msgNo\": 102, \"sentAtMillis\": 1772352020000, \"position\": {\"y\": 12.965778, \"x\": 77.597767}, \"groundSpeed\": 0.0, \"distanceTotal\": 14856.091, \"tank\": {\"level\": 19.526, \"size\": 26}, \"coolant\": 163.6}",
+  "{\"truck\": \"U02\", \"msgNo\": 102, \"sentAtMillis\": 1772352020000, \"position\": {\"y\": 12.977632, \"x\": 77.571255}, \"groundSpeed\": 1.18, \"distanceTotal\": 2032.597, \"tank\": {\"level\": 23.738, \"size\": 26}, \"coolant\": 165.4}",
+  "{\"truck\": \"U01\", \"msgNo\": 103, \"sentAtMillis\": 1772352030000, \"position\": {\"y\": 12.965866, \"x\": 77.597843}, \"groundSpeed\": 2.86, \"distanceTotal\": 14856.099, \"tank\": {\"level\": 19.526, \"size\": 26}, \"coolant\": 163.9}",
+  "{\"truck\": \"U02\", \"msgNo\": 103, \"sentAtMillis\": 1772352030000, \"position\": {\"y\": 12.977646, \"x\": 77.571254}, \"groundSpeed\": 0.31, \"distanceTotal\": 2032.598, \"tank\": {\"level\": 23.738, \"size\": 26}, \"coolant\": 165.2}",
+  "{\"truck\": \"U01\", \"msgNo\": 104, \"sentAtMillis\": 1772352040000, \"position\": {\"y\": 12.966012, \"x\": 77.597968}, \"groundSpeed\": 4.72, \"distanceTotal\": 14856.112, \"tank\": {\"level\": 19.526, \"size\": 26}, \"coolant\": 164.3}",
+  "{\"truck\": \"U02\", \"msgNo\": 104, \"sentAtMillis\": 1772352040000, \"position\": {\"y\": 12.977831, \"x\": 77.571245}, \"groundSpeed\": 4.6, \"distanceTotal\": 2032.611, \"tank\": {\"level\": 23.712, \"size\": 26}, \"coolant\": 165.6}",
+  "{\"truck\": \"U01\", \"msgNo\": 105, \"sentAtMillis\": 1772352050000, \"position\": {\"y\": 12.966257, \"x\": 77.598179}, \"groundSpeed\": 7.95, \"distanceTotal\": 14856.134, \"tank\": {\"level\": 19.5, \"size\": 26}, \"coolant\": 165.0}",
+  "{\"truck\": \"U02\", \"msgNo\": 105, \"sentAtMillis\": 1772352050000, \"position\": {\"y\": 12.978192, \"x\": 77.571228}, \"groundSpeed\": 9.01, \"distanceTotal\": 2032.636, \"tank\": {\"level\": 23.712, \"size\": 26}, \"coolant\": 166.3}"
+ ],
+ "expected": {
+  "format": "json",
+  "fields": {
+   "vehicle_id": {
+    "path": "truck"
+   },
+   "seq": {
+    "path": "msgNo"
+   },
+   "ts": {
+    "path": "sentAtMillis",
+    "time_format": "epoch_ms"
+   },
+   "lat": {
+    "path": "position.y"
+   },
+   "lon": {
+    "path": "position.x"
+   },
+   "speed_kmh": {
+    "path": "groundSpeed",
+    "unit": "mph"
+   },
+   "odometer_km": {
+    "path": "distanceTotal",
+    "unit": "miles"
+   },
+   "engine_temp_c": {
+    "path": "coolant",
+    "unit": "fahrenheit"
+   },
+   "fuel_pct": {
+    "path": "tank.level",
+    "unit": "gallons",
+    "percent_of": "tank.size"
+   }
+  }
+ }
+}

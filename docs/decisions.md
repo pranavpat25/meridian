@@ -135,3 +135,8 @@
 - **Decision:** with `MERIDIAN_ANTHROPIC_API_KEY` set, `claude-opus-5-6` is called with structured outputs; otherwise a fake returns recorded answers for the demo formats and falls back to name matching.
 - **Reason:** tests and the demo run offline and free. The project-specific variable name avoids picking up a key that happens to be in the shell.
 - **Trade-off:** the fake says nothing about model accuracy, and the real call has only been tested against a stub until a key is used. Sample payloads leave the machine when a real key is set.
+
+## 28. Mappings are evaluated on values, field by field
+- **Decision:** ten labelled formats in `db/eval/`. A field is correct if the proposed mapping produces the same value as the label on every sample. Whether the whole spec is usable is reported separately.
+- **Reason:** source and column names are arbitrary, and all-or-nothing scoring would flatter whatever is compared with the baseline.
+- **Trade-off:** a small synthetic set; it shows differences between methods, not real-world accuracy.
