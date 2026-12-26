@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { merge } from "./live.js";
-import { VehicleDetails } from "./LiveMap.jsx";
+import { TripList, VehicleDetails } from "./LiveMap.jsx";
 
 afterEach(cleanup);
 
@@ -26,5 +26,19 @@ describe("VehicleDetails", () => {
     expect(screen.getByText(/battery 80%/)).toBeTruthy();
     rerender(<VehicleDetails vehicle={vehicle({ battery_pct: null, fuel_pct: 30 })} />);
     expect(screen.getByText(/fuel 30%/)).toBeTruthy();
+  });
+});
+
+describe("TripList", () => {
+  it("shows minutes and kilometres", () => {
+    const trip = { start: "2026-01-01T12:00:00Z", duration_seconds: 90, distance_km: 1.234 };
+    render(<TripList trips={[trip]} />);
+    expect(screen.getByText("1.5")).toBeTruthy();
+    expect(screen.getByText("1.23")).toBeTruthy();
+  });
+
+  it("says when there are none", () => {
+    render(<TripList trips={[]} />);
+    expect(screen.getByText(/No trips/)).toBeTruthy();
   });
 });

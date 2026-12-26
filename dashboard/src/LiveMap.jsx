@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePolled } from "./api.js";
 import { useVehicles } from "./live.js";
 import MapView from "./MapView.jsx";
 
@@ -17,6 +18,33 @@ export function VehicleDetails({ vehicle }) {
   );
 }
 
+export function TripList({ trips }) {
+  if (!trips) return null;
+  if (trips.length === 0) return <p>No trips in the last 24 hours.</p>;
+  return (
+    <table>
+      <thead>
+        <tr><th>Started</th><th>Minutes</th><th>km</th></tr>
+      </thead>
+      <tbody>
+        {trips.map((trip) => (
+          <tr key={trip.start}>
+            <td>{new Date(trip.start).toLocaleTimeString()}</td>
+            <td>{(trip.duration_seconds / 60).toFixed(1)}</td>
+            <td>{trip.distance_km.toFixed(2)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Trips({ vehicle }) {
+  const query = new URLSearchParams({ oem: vehicle.oem, vehicle_id: vehicle.vehicle_id });
+  const [trips] = usePolled(`/api/trips?${query}`, 10);
+  return <TripList trips={trips} />;
+}
+
 export default function LiveMap() {
   const [vehicles, connected] = useVehicles();
   const [selected, setSelected] = useState(null);
@@ -28,6 +56,7 @@ export default function LiveMap() {
           {connected ? "Live" : "Reconnecting…"}: {vehicles.size} vehicles
         </p>
         <VehicleDetails vehicle={vehicles.get(selected)} />
+        {vehicles.has(selected) && <Trips key={selected} vehicle={vehicles.get(selected)} />}
       </aside>
     </div>
   );

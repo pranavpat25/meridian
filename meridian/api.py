@@ -6,14 +6,15 @@ permission, and unknown Host names are refused.
 """
 
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from meridian import agent, live
+from meridian import agent, live, trips
 from meridian.db import connect
 from meridian.providers import get_provider
 
@@ -42,6 +43,17 @@ router = APIRouter(prefix="/api")
 @router.get("/vehicles")
 def vehicles(conn=Depends(database)):
     return live.changed_since(conn, 0)
+
+
+@router.get("/trips")
+def vehicle_trips(
+    oem: str,
+    vehicle_id: str,
+    hours: int = Query(24, ge=1, le=720),
+    conn=Depends(database),
+):
+    since = datetime.now(timezone.utc) - timedelta(hours=hours)
+    return trips.trips(conn, oem, vehicle_id, since)
 
 
 @router.get("/quarantine")

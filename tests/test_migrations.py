@@ -16,6 +16,7 @@ def test_applies_once(empty_db):
         "003_quarantine.sql",
         "004_proposals.sql",
         "005_vehicle_state.sql",
+        "006_postgis.sql",
     ]
     assert migrate(empty_db) == []
 
