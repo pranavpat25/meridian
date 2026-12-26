@@ -2,6 +2,7 @@ name: meridian
 
 services:
   postgres:
+    restart: unless-stopped
     # The "-ha" image ships both TimescaleDB and PostGIS, with an arm64 build.
     image: timescale/timescaledb-ha:pg16.16-ts2.32.3
     environment:
@@ -25,6 +26,7 @@ services:
       start_period: 30s
 
   redpanda:
+    restart: unless-stopped
     image: redpandadata/redpanda:v26.2.8
     command:
       - redpanda
@@ -49,6 +51,7 @@ services:
 
   ingest:
     build: .
+    restart: unless-stopped
     environment:
       # The address for containers, not the one the host uses.
       KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
@@ -143,6 +146,7 @@ services:
 
   api:
     build: .
+    restart: unless-stopped
     command: ["uvicorn", "meridian.api:app", "--host", "0.0.0.0", "--port", "8001"]
     environment:
       <<: *database

@@ -26,7 +26,9 @@ from pydantic import ValidationError
 TIMEOUT_SECONDS = 10
 PARTITIONS = 3
 # -1 turns a limit off. Redpanda's default would delete data after 7 days.
-KEEP_FOREVER = {"retention.ms": "-1", "retention.bytes": "-1"}
+# write.caching off: acknowledge only after the data is on disk. The dev mode
+# turns it on, and a killed broker could then lose acknowledged events.
+DURABLE = {"retention.ms": "-1", "retention.bytes": "-1", "write.caching": "false"}
 # Ingest accepts 1,000,000 bytes. This leaves room for the headers quarantine
 # adds, and stays below the broker's own limit of 1,048,576.
 MAX_MESSAGE_BYTES = 1_040_000
@@ -47,8 +49,8 @@ class OutgoingMessage:
 
 
 def ensure_topic(admin: AdminClient, topic: str, keep_forever: bool) -> None:
-    """Create the topic if needed. With keep_forever, its data never expires."""
-    config = KEEP_FOREVER if keep_forever else {}
+    """Create the topic if needed. With keep_forever, its data is durable."""
+    config = DURABLE if keep_forever else {}
     new = NewTopic(
         topic, num_partitions=PARTITIONS, replication_factor=1, config=config
     )
@@ -61,7 +63,7 @@ def ensure_topic(admin: AdminClient, topic: str, keep_forever: bool) -> None:
             return
         entries = [
             ConfigEntry(name, value, incremental_operation=AlterConfigOpType.SET)
-            for name, value in KEEP_FOREVER.items()
+            for name, value in DURABLE.items()
         ]
         resource = ConfigResource(
             ConfigResource.Type.TOPIC, topic, incremental_configs=entries
@@ -133,6 +135,9 @@ def create_consumer(servers: str, group: str) -> Consumer:
             "group.id": group,
             "enable.auto.commit": False,
             "auto.offset.reset": "earliest",
+            # How long a killed worker keeps its partitions before its
+            # replacement gets them. The default is 45 s.
+            "session.timeout.ms": 10_000,
         }
     )
 

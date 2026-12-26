@@ -170,3 +170,8 @@
 - **Decision:** `meridian/rules.py` flags speed jumps, fuel or battery drops and teleports by comparing consecutive events; the analyzer flags silence on a timer, only when it has no backlog.
 - **Reason:** each rule can be explained and tested, and needs only the previous state.
 - **Trade-off:** thresholds are tuned to the simulators, a refuel between reports hides a drop, and out-of-order events are not examined.
+
+## 35. Acknowledge only what is on disk, and test by killing services
+- **Decision:** durable topics set `write.caching=false`; consumers use a 10 s session timeout; long-running services restart. `tests/test_chaos.py` kills services with SIGKILL under load in a separate copy of the stack (`scripts/chaos.sh`) and checks every event is stored exactly once.
+- **Reason:** Redpanda's dev mode acknowledges before writing to disk, and "no loss" is a claim to test, not assume.
+- **Trade-off:** each write waits for the disk. The test kills processes, not the machine, so it does not prove safety against power loss.

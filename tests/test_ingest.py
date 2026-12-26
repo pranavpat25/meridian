@@ -130,6 +130,7 @@ def test_posted_lines_can_be_read_back(temp_topic):
         config = admin.describe_configs([resource])[resource].result(timeout=10)
         assert config["retention.ms"].value == "-1"
         assert config["retention.bytes"].value == "-1"
+        assert config["write.caching"].value == "false"
 
     assert sorted(m.value() for m in read(temp_topic, 2)) == [b"one", b"two"]
     assert dict(read(temp_topic, 2)[0].headers())["oem"] == b"voltra"
@@ -147,6 +148,7 @@ def test_existing_topic_is_changed_to_keep_data(temp_topic):
     resource = ConfigResource(ConfigResource.Type.TOPIC, temp_topic)
     config = admin.describe_configs([resource])[resource].result(timeout=10)
     assert config["retention.ms"].value == "-1"
+    assert config["write.caching"].value == "false"
 
 
 def read(topic, count):
