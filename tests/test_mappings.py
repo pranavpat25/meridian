@@ -114,3 +114,17 @@ def test_shipped_mappings_are_seeded_once_and_load(empty_db):
     assert seed_mappings(empty_db) >= 1
     assert seed_mappings(empty_db) == 0
     assert "voltra" in load_adapters(empty_db)
+
+
+@pytest.mark.parametrize(
+    "ts",
+    [datetime(1999, 12, 31, tzinfo=timezone.utc), NOW + timedelta(hours=25)],
+    ids=["before-2000", "in-the-future"],
+)
+def test_implausible_device_time_is_refused(ts):
+    with pytest.raises(ValueError, match="implausible"):
+        run(with_fields(), t=ts.isoformat())
+
+
+def test_old_buffered_data_is_accepted():
+    assert run(with_fields(), t=(NOW - timedelta(days=90)).isoformat()).ts < NOW

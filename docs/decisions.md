@@ -110,3 +110,8 @@
 - **Decision:** a gallon reading becomes `fuel_pct` by dividing it by the tank capacity. Gallons convert to litres inside that calculation.
 - **Reason:** canonical v1 has no litres field, and changing the schema was not needed for any feature.
 - **Trade-off:** the absolute fuel volume is kept only in the raw payload.
+
+## 23. Device time must be plausible
+- **Decision:** a payload dated before 2000 or more than 24 hours after it was received is quarantined.
+- **Reason:** a broken device clock would store rows in the wrong place and break trips and latest position.
+- **Trade-off:** fixed limits. Late data is still accepted, however old since 2000.

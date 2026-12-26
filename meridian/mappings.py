@@ -8,7 +8,7 @@ an LLM harmless.
 import csv
 import json
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -27,6 +27,10 @@ CONVERSIONS: dict[str, Callable[[float], float]] = {
     "fahrenheit": lambda v: (v - 32) * 5 / 9,
     "gallons": lambda v: v * 3.785411784,
 }
+# Device clocks outside this window are wrong, not just late.
+EARLIEST_TIME = datetime(2000, 1, 1, tzinfo=timezone.utc)
+MAX_CLOCK_SKEW = timedelta(hours=24)
+
 TARGET_UNITS = {
     "speed_kmh": {"mph"},
     "odometer_km": {"miles"},
@@ -157,7 +161,9 @@ def apply_mapping(
     values = {target: read_field(record, spec, target) for target in spec.fields}
     seq, ts = values.pop("seq"), values["ts"]
     vehicle_id = values["vehicle_id"]
-    key = make_idempotency_key(oem, vehicle_id, ts, seq)
+    key = make_idempotency_key(oem, vehicle_id, ts, seq)  # requires a timezone
+    if not EARLIEST_TIME <= ts <= received_at + MAX_CLOCK_SKEW:
+        raise ValueError(f"implausible device time {ts.isoformat()}")
     return CanonicalEvent(
         event_id=event_id_for(key),
         idempotency_key=key,
