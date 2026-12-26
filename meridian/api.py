@@ -13,7 +13,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from meridian import agent
+from meridian import agent, live
 from meridian.db import connect
 from meridian.providers import get_provider
 
@@ -37,6 +37,11 @@ def as_dicts(cursor) -> list[dict]:
 
 
 router = APIRouter(prefix="/api")
+
+
+@router.get("/vehicles")
+def vehicles(conn=Depends(database)):
+    return live.changed_since(conn, 0)
 
 
 @router.get("/quarantine")
@@ -99,6 +104,7 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(router)
+    app.include_router(live.router)
     if DASHBOARD_DIR.is_dir():
         app.mount("/", StaticFiles(directory=DASHBOARD_DIR, html=True))
     return app

@@ -126,6 +126,20 @@ services:
         condition: service_completed_successfully
     restart: on-failure
 
+  analyzer:
+    build: .
+    command: ["python", "-m", "meridian.analyzer"]
+    environment:
+      <<: *database
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+      CANONICAL_TOPIC: ${CANONICAL_TOPIC:-canonical.events}
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: on-failure
+
   api:
     build: .
     command: ["uvicorn", "meridian.api:app", "--host", "0.0.0.0", "--port", "8001"]

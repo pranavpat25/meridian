@@ -150,3 +150,13 @@
 - **Decision:** the dashboard is built in a Docker build stage and tested with `scripts/test_dashboard.sh`.
 - **Reason:** nothing to install on the host, and the same Node version everywhere.
 - **Trade-off:** slower than a local `npm test`.
+
+## 31. A separate analyzer keeps vehicle state
+- **Decision:** `meridian/analyzer.py` consumes `canonical.events` and upserts one row per vehicle. Only an event with a newer device time changes it.
+- **Reason:** analysis faults cannot stop storage, and redelivered or late events are harmless without extra bookkeeping.
+- **Trade-off:** a late event never affects state or (later) alerts, and the map can briefly disagree with history.
+
+## 32. The WebSocket feed polls a version column
+- **Decision:** every change takes the next number from a sequence; each connection asks every 0.25 s for rows above the last number it sent.
+- **Reason:** no extra broker or LISTEN/NOTIFY, and a new client gets a snapshot with the same query. It relies on the analyzer being the only writer, so numbers become visible in order.
+- **Trade-off:** up to 0.25 s added latency and one query per client per interval. Running two analyzers would need another scheme.

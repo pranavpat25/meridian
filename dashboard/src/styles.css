@@ -10,3 +10,8 @@ h1 { font-size: 18px; margin: 0; }
 table { border-collapse: collapse; }
 td, th { border-bottom: 1px solid #e3e6ea; padding: 2px 12px 2px 0; text-align: left; }
 pre { overflow-x: auto; background: #f4f5f7; padding: 8px; }
+header a { color: #cfd6de; text-decoration: none; }
+header a.current { color: #fff; border-bottom: 2px solid #fff; }
+.split { display: grid; grid-template-columns: 1fr 320px; height: calc(100vh - 40px); }
+.map { height: 100%; }
+aside { overflow-y: auto; padding: 12px; }
