@@ -140,3 +140,13 @@
 - **Decision:** ten labelled formats in `db/eval/`. A field is correct if the proposed mapping produces the same value as the label on every sample. Whether the whole spec is usable is reported separately.
 - **Reason:** source and column names are arbitrary, and all-or-nothing scoring would flatter whatever is compared with the baseline.
 - **Trade-off:** a small synthetic set; it shows differences between methods, not real-world accuracy.
+
+## 29. One API service also serves the dashboard
+- **Decision:** `meridian/api.py` serves the JSON API and the built React files. Changes require an `X-Meridian` header and a known Host name; there are no user accounts.
+- **Reason:** one origin needs no CORS setup, and the header stops another website in the same browser from approving a mapping.
+- **Trade-off:** anyone who can reach the port can approve. It is bound to localhost only.
+
+## 30. Node runs only in containers
+- **Decision:** the dashboard is built in a Docker build stage and tested with `scripts/test_dashboard.sh`.
+- **Reason:** nothing to install on the host, and the same Node version everywhere.
+- **Trade-off:** slower than a local `npm test`.

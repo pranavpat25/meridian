@@ -27,3 +27,14 @@ jobs:
       - name: Show container logs
         if: failure()
         run: docker compose logs --tail 200
+
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - run: npm ci && npm test && npm run build
+        working-directory: dashboard

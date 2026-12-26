@@ -1,0 +1,107 @@
+"""HTTP API behind the dashboard.
+
+No user accounts (out of scope for v1). It listens on localhost only. Changes
+need an X-Meridian header, which another website cannot send without CORS
+permission, and unknown Host names are refused.
+"""
+
+import os
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from meridian import agent
+from meridian.db import connect
+from meridian.providers import get_provider
+
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "api", "testserver"]
+DASHBOARD_DIR = Path(os.environ.get("DASHBOARD_DIR", "dashboard/dist"))
+
+
+def database():
+    with connect() as conn:
+        yield conn
+
+
+def from_dashboard(x_meridian: str | None = Header(default=None)):
+    if x_meridian is None:
+        raise HTTPException(403, "missing X-Meridian header")
+
+
+def as_dicts(cursor) -> list[dict]:
+    names = [column.name for column in cursor.description]
+    return [dict(zip(names, row)) for row in cursor.fetchall()]
+
+
+router = APIRouter(prefix="/api")
+
+
+@router.get("/quarantine")
+def quarantine_summary(conn=Depends(database)):
+    rows = as_dicts(
+        conn.execute(
+            "SELECT oem, "
+            "count(*) FILTER (WHERE status = 'pending') AS pending, "
+            "count(*) FILTER (WHERE status = 'replayed') AS replayed, "
+            "max(id) AS newest FROM quarantine GROUP BY oem ORDER BY oem"
+        )
+    )
+    for row in rows:
+        samples = conn.execute(
+            "SELECT payload, reason FROM quarantine WHERE oem = %s "
+            "AND status = 'pending' ORDER BY id DESC LIMIT 3",
+            (row["oem"],),
+        ).fetchall()
+        row["samples"] = [
+            {"payload": bytes(p).decode(errors="replace")[:500], "reason": r}
+            for p, r in samples
+        ]
+    return rows
+
+
+@router.post("/quarantine/{oem}/propose", dependencies=[Depends(from_dashboard)])
+def propose(oem: str, conn=Depends(database)):
+    return {"id": agent.create_proposal(conn, oem, get_provider())}
+
+
+@router.get("/proposals")
+def proposals(conn=Depends(database)):
+    return as_dicts(
+        conn.execute("SELECT * FROM proposals ORDER BY id DESC LIMIT 50")
+    )
+
+
+@router.post("/proposals/{proposal_id}/approve", dependencies=[Depends(from_dashboard)])
+def approve(proposal_id: int, conn=Depends(database)):
+    return {"mapping_version": agent.approve(conn, proposal_id)}
+
+
+@router.post("/proposals/{proposal_id}/reject", dependencies=[Depends(from_dashboard)])
+def reject(proposal_id: int, conn=Depends(database)):
+    agent.reject(conn, proposal_id)
+    return {"status": "rejected"}
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="Meridian API")
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
+
+    @app.exception_handler(agent.ProposalError)
+    def proposal_error(request: Request, error: agent.ProposalError):
+        return JSONResponse({"detail": str(error)}, status_code=409)
+
+    @app.get("/health")
+    def health(conn=Depends(database)):
+        conn.execute("SELECT 1")
+        return {"status": "ok"}
+
+    app.include_router(router)
+    if DASHBOARD_DIR.is_dir():
+        app.mount("/", StaticFiles(directory=DASHBOARD_DIR, html=True))
+    return app
+
+
+app = create_app()

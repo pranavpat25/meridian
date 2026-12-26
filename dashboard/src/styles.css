@@ -1,0 +1,12 @@
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #1d232b; background: #f4f5f7; }
+header { display: flex; gap: 16px; align-items: center; padding: 8px 16px; background: #1d232b; color: #fff; }
+h1 { font-size: 18px; margin: 0; }
+.page { max-width: 900px; margin: 0 auto; padding: 16px; }
+.card { background: #fff; border: 1px solid #d8dce2; border-radius: 6px; padding: 12px 16px; margin-bottom: 12px; }
+.card h3 { margin-top: 0; }
+.tag { font-size: 12px; border: 1px solid #aab; border-radius: 10px; padding: 0 8px; }
+.good { color: #146c2e; }
+.bad { color: #a4262c; }
+table { border-collapse: collapse; }
+td, th { border-bottom: 1px solid #e3e6ea; padding: 2px 12px 2px 0; text-align: left; }
+pre { overflow-x: auto; background: #f4f5f7; padding: 8px; }
