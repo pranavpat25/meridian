@@ -21,6 +21,7 @@ from dotenv import load_dotenv
 from meridian.db import connect
 from meridian.mappings import Adapter, load_adapters
 from meridian.stream import (
+    BATCH_WAIT_SECONDS,
     MAX_REASON_CHARS,
     OutgoingMessage,
     Publisher,
@@ -135,7 +136,7 @@ def main() -> None:
                 except psycopg.Error as error:
                     # Keep working with the mappings already loaded.
                     logger.warning("could not reload mappings: %s", error)
-            messages = consumer.consume(BATCH_SIZE, timeout=1)
+            messages = consumer.consume(BATCH_SIZE, timeout=BATCH_WAIT_SECONDS)
             if messages:
                 process_batch(consumer, publisher, messages, topics)
                 logger.info("processed %d messages", len(messages))

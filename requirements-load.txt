@@ -1,0 +1,3 @@
+# Load testing only: not installed in the containers or in CI.
+-r requirements.txt
+locust==2.48.0

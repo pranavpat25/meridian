@@ -21,6 +21,7 @@ from meridian import rules
 from meridian.canonical import CanonicalEvent
 from meridian.db import connect
 from meridian.stream import (
+    BATCH_WAIT_SECONDS,
     commit_batch,
     create_consumer,
     ensure_topic,
@@ -194,7 +195,7 @@ def main() -> None:
         logger.info("reading %s", topic)
         try:
             while not stopping():
-                messages = consumer.consume(BATCH_SIZE, timeout=0.2)
+                messages = consumer.consume(BATCH_SIZE, timeout=BATCH_WAIT_SECONDS)
                 if messages:
                     raise_for_errors(messages)
                     analyze(conn, parse(messages))

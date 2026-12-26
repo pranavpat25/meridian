@@ -25,6 +25,9 @@ from pydantic import ValidationError
 
 TIMEOUT_SECONDS = 10
 PARTITIONS = 3
+# consume() waits this long for a full batch before returning a partial one, so
+# it is added to the latency of every event. It was 1 s; see docs/benchmarks.md.
+BATCH_WAIT_SECONDS = 0.05
 # -1 turns a limit off. Redpanda's default would delete data after 7 days.
 # write.caching off: acknowledge only after the data is on disk. The dev mode
 # turns it on, and a killed broker could then lose acknowledged events.
