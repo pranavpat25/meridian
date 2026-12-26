@@ -111,6 +111,18 @@ services:
     # Exits when PostgreSQL or the stream fails; uncommitted events are reread.
     restart: on-failure
 
+  # Demo traffic: docker compose --profile demo up -d
+  simulator:
+    build: .
+    profiles: ["demo"]
+    command: ["python", "-m", "simulators.fleet", "--faults", "0.02", "--mystery"]
+    environment:
+      INGEST_URL: http://ingest:8000
+    depends_on:
+      ingest:
+        condition: service_healthy
+    restart: on-failure
+
 volumes:
   postgres_data:
   redpanda_data:

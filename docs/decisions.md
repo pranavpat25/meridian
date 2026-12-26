@@ -115,3 +115,8 @@
 - **Decision:** a payload dated before 2000 or more than 24 hours after it was received is quarantined.
 - **Reason:** a broken device clock would store rows in the wrong place and break trips and latest position.
 - **Trade-off:** fixed limits. Late data is still accepted, however old since 2000.
+
+## 24. A fleet sender with injected faults
+- **Decision:** `simulators/fleet.py` drives all brands in real time, retries a batch until it gets 202, and can duplicate, delay and corrupt payloads, cause sudden jumps and emit two unmapped formats.
+- **Reason:** the demo, the anomaly rules and the chaos test all need realistic bad traffic.
+- **Trade-off:** it is a test tool, not a load generator; load testing uses Locust.

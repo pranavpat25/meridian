@@ -6,6 +6,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY meridian ./meridian
 COPY db ./db
+COPY simulators ./simulators
 
 USER nobody
 CMD ["uvicorn", "meridian.ingest:app", "--host", "0.0.0.0", "--port", "8000"]
