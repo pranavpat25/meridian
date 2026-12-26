@@ -125,3 +125,13 @@
 - **Decision:** `meridian/quarantine.py` stores `quarantine.events` in a table keyed by raw topic, partition and offset. When an OEM gets a new mapping, it converts that OEM's pending rows and publishes the successes straight to `canonical.events`.
 - **Reason:** the table can be queried by the dashboard and the agent. Replaying through `raw.events` would copy raw data and race the normalizer's mapping refresh.
 - **Trade-off:** conversion happens in two workers (both use `mappings.py`). Rows that stay unreadable, such as torn payloads, stay pending for good.
+
+## 26. The agent proposes; tests and a person decide
+- **Decision:** the provider returns a declarative spec. It is validated, run against the quarantined samples (parse rate, ranges, unique keys, GPS agreement with speed and odometer), stored as a proposal, and only a person's approval creates a mapping. A proposal that fails its tests cannot be approved.
+- **Reason:** payloads are untrusted and models make mistakes; the GPS checks catch a missed unit conversion, which range checks do not.
+- **Trade-off:** the GPS checks need consecutive samples from moving vehicles, and a format with no position gets no unit check.
+
+## 27. Claude behind a provider interface, with a fake by default
+- **Decision:** with `MERIDIAN_ANTHROPIC_API_KEY` set, `claude-opus-5-6` is called with structured outputs; otherwise a fake returns recorded answers for the demo formats and falls back to name matching.
+- **Reason:** tests and the demo run offline and free. The project-specific variable name avoids picking up a key that happens to be in the shell.
+- **Trade-off:** the fake says nothing about model accuracy, and the real call has only been tested against a stub until a key is used. Sample payloads leave the machine when a real key is set.

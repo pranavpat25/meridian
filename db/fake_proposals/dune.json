@@ -1,0 +1,17 @@
+{
+  "format": "csv",
+  "columns": ["epoch", "unit", "seq", "lat", "lon", "speed", "course", "odo", "fuel", "temp", "ign"],
+  "fields": {
+    "vehicle_id": {"path": "unit"},
+    "ts": {"path": "epoch", "time_format": "epoch_s"},
+    "seq": {"path": "seq"},
+    "lat": {"path": "lat"},
+    "lon": {"path": "lon"},
+    "speed_kmh": {"path": "speed"},
+    "heading_deg": {"path": "course"},
+    "odometer_km": {"path": "odo"},
+    "fuel_pct": {"path": "fuel"},
+    "engine_temp_c": {"path": "temp"},
+    "ignition_on": {"path": "ign"}
+  }
+}

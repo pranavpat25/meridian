@@ -1,0 +1,17 @@
+{
+  "format": "json",
+  "columns": null,
+  "fields": {
+    "vehicle_id": {"path": "device.serial"},
+    "ts": {"path": "recordedAt", "time_format": "epoch_s"},
+    "seq": {"path": "counter"},
+    "lat": {"path": "gps.latDeg"},
+    "lon": {"path": "gps.lonDeg"},
+    "heading_deg": {"path": "gps.courseDeg"},
+    "speed_kmh": {"path": "velocity_mph", "unit": "mph"},
+    "odometer_km": {"path": "mileage", "unit": "miles"},
+    "battery_pct": {"path": "socPercent"},
+    "engine_temp_c": {"path": "thermal.motor_f", "unit": "fahrenheit"},
+    "ignition_on": {"path": "powerOn"}
+  }
+}
