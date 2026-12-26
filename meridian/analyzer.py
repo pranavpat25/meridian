@@ -1,4 +1,4 @@
-"""Worker: canonical.events -> latest vehicle state.
+"""Worker: canonical.events -> latest vehicle state and alerts.
 
 Run: python -m meridian.analyzer
 
@@ -30,7 +30,7 @@ from meridian.writer import REJECTABLE
 BATCH_SIZE = 500
 STATE_COLUMNS = [
     "oem", "vehicle_id", "ts", "lat", "lon", "position_ts", "speed_kmh",
-    "heading_deg", "fuel_pct", "battery_pct", "ignition_on",
+    "heading_deg", "fuel_pct", "battery_pct", "ignition_on", "inside",
 ]
 UPSERT = (
     f"INSERT INTO vehicle_state ({', '.join(STATE_COLUMNS)}) "
@@ -45,6 +45,7 @@ logger = logging.getLogger("analyzer")
 
 def next_state(previous: dict | None, event: CanonicalEvent) -> dict:
     state = {c: getattr(event, c, None) for c in STATE_COLUMNS}
+    state["inside"] = previous["inside"] if previous else []
     state["position_ts"] = event.ts if event.lat is not None else None
     if event.lat is None and previous:  # keep the last known position
         for column in ("lat", "lon", "position_ts", "heading_deg"):
@@ -62,20 +63,72 @@ def load_states(conn, keys: list[tuple[str, str]]) -> dict:
         return {(row["oem"], row["vehicle_id"]): row for row in cursor}
 
 
+def containing(conn, events: list[CanonicalEvent]) -> list[list[int]]:
+    """For each event, the ids of the geofences around its position."""
+    found = [[] for _ in events]
+    rows = conn.execute(
+        "SELECT p.i, g.id FROM unnest(%s::int[], %s::float8[], %s::float8[]) "
+        "AS p(i, lat, lon) JOIN geofences g ON ST_Covers(g.area, "
+        "ST_SetSRID(ST_MakePoint(p.lon, p.lat), 4326)::geography) ORDER BY g.id",
+        (
+            [i for i, e in enumerate(events) if e.lat is not None],
+            [e.lat for e in events if e.lat is not None],
+            [e.lon for e in events if e.lat is not None],
+        ),
+    ).fetchall()
+    for i, geofence_id in rows:
+        found[i].append(geofence_id)
+    return found
+
+
+def crossings(
+    before: list[int], after: list[int], names: dict[int, str]
+) -> list[tuple[str, str, str]]:
+    """(kind, detail, ref) for each boundary crossed. Deleted zones are ignored."""
+    changes = [("geofence_enter", "entered", i) for i in after if i not in before]
+    changes += [("geofence_exit", "left", i) for i in before if i not in after]
+    return [
+        (kind, f"{verb} {names[i]}", str(i))
+        for kind, verb, i in changes
+        if i in names
+    ]
+
+
 def apply(conn: psycopg.Connection, events: list[CanonicalEvent]) -> None:
-    """Fold events into vehicle state, in one transaction."""
+    """Fold events into vehicle state and alerts, in one transaction."""
     events = sorted(events, key=lambda e: (e.oem, e.vehicle_id, e.ts))
     with conn.transaction():
         states = load_states(conn, sorted({(e.oem, e.vehicle_id) for e in events}))
-        changed = {}
-        for event in events:
+        names = dict(conn.execute("SELECT id, name FROM geofences").fetchall())
+        changed, alerts = {}, []
+        for event, zones in zip(events, containing(conn, events)):
             key = (event.oem, event.vehicle_id)
             previous = states.get(key)
             if previous and event.ts <= previous["ts"]:
                 continue  # already seen, or older than what we have
-            states[key] = changed[key] = next_state(previous, event)
+            state = next_state(previous, event)
+            if event.lat is not None:
+                state["inside"] = zones
+            found = []
+            # A vehicle's first position is where it is, not a crossing.
+            if previous and previous["lat"] is not None and event.lat is not None:
+                found += crossings(previous["inside"], zones, names)
+            alerts += [
+                (*key, kind, event.ts, state["lat"], state["lon"], detail, ref)
+                for kind, detail, ref in found
+            ]
+            states[key] = changed[key] = state
         with conn.cursor() as cursor:
             cursor.executemany(UPSERT, list(changed.values()))
+            insert_alerts(cursor, alerts)
+
+
+def insert_alerts(cursor, alerts: list[tuple]) -> None:
+    cursor.executemany(
+        "INSERT INTO alerts (oem, vehicle_id, kind, ts, lat, lon, detail, ref) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING",
+        alerts,
+    )
 
 
 def analyze(conn: psycopg.Connection, events: list[CanonicalEvent]) -> None:

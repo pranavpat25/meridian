@@ -2,6 +2,7 @@ import { useState } from "react";
 import { usePolled } from "./api.js";
 import { useVehicles } from "./live.js";
 import MapView from "./MapView.jsx";
+import { Alerts, GeofenceForm } from "./Sidebar.jsx";
 
 export function VehicleDetails({ vehicle }) {
   if (!vehicle) return <p>Select a vehicle on the map.</p>;
@@ -48,15 +49,27 @@ function Trips({ vehicle }) {
 export default function LiveMap() {
   const [vehicles, connected] = useVehicles();
   const [selected, setSelected] = useState(null);
+  const [clicked, setClicked] = useState(null);
+  const [zones, reloadZones] = usePolled("/api/geofences", 10);
   return (
     <div className="split">
-      <MapView vehicles={vehicles} selected={selected} onSelect={setSelected} />
+      <MapView
+        vehicles={vehicles}
+        selected={selected}
+        onSelect={setSelected}
+        zones={zones}
+        onMapClick={setClicked}
+      />
       <aside>
         <p className={connected ? "good" : "bad"}>
           {connected ? "Live" : "Reconnecting…"}: {vehicles.size} vehicles
         </p>
         <VehicleDetails vehicle={vehicles.get(selected)} />
         {vehicles.has(selected) && <Trips key={selected} vehicle={vehicles.get(selected)} />}
+        <h3>Alerts</h3>
+        <Alerts onSelect={setSelected} />
+        <h3>Geofences</h3>
+        <GeofenceForm zones={zones} at={clicked} reload={reloadZones} />
       </aside>
     </div>
   );

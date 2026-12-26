@@ -13,6 +13,8 @@ from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, R
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from psycopg.errors import UniqueViolation
+from pydantic import BaseModel, Field
 
 from meridian import agent, live, trips
 from meridian.db import connect
@@ -30,6 +32,15 @@ def database():
 def from_dashboard(x_meridian: str | None = Header(default=None)):
     if x_meridian is None:
         raise HTTPException(403, "missing X-Meridian header")
+
+
+class Zone(BaseModel):
+    """A circular geofence."""
+
+    name: str = Field(min_length=1, max_length=100, pattern=r"^[^\x00]*$")
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    radius_m: float = Field(ge=20, le=50_000)
 
 
 def as_dicts(cursor) -> list[dict]:
@@ -54,6 +65,42 @@ def vehicle_trips(
 ):
     since = datetime.now(timezone.utc) - timedelta(hours=hours)
     return trips.trips(conn, oem, vehicle_id, since)
+
+
+@router.get("/geofences")
+def geofences(conn=Depends(database)):
+    rows = conn.execute(
+        "SELECT id, name, ST_AsGeoJSON(area)::json FROM geofences ORDER BY name"
+    )
+    return [{"id": i, "name": n, "area": area} for i, n, area in rows]
+
+
+@router.post("/geofences", status_code=201, dependencies=[Depends(from_dashboard)])
+def add_geofence(zone: Zone, conn=Depends(database)):
+    try:
+        row = conn.execute(
+            "INSERT INTO geofences (name, area) VALUES (%(name)s, ST_Buffer("
+            "ST_SetSRID(ST_MakePoint(%(lon)s, %(lat)s), 4326)::geography, "
+            "%(radius_m)s)) RETURNING id",
+            zone.model_dump(),
+        ).fetchone()
+    except UniqueViolation:
+        raise HTTPException(409, "a geofence with that name exists")
+    return {"id": row[0]}
+
+
+@router.delete("/geofences/{geofence_id}", dependencies=[Depends(from_dashboard)])
+def delete_geofence(geofence_id: int, conn=Depends(database)):
+    if not conn.execute("DELETE FROM geofences WHERE id = %s", (geofence_id,)).rowcount:
+        raise HTTPException(404, "no such geofence")
+    return {"status": "deleted"}
+
+
+@router.get("/alerts")
+def alerts(limit: int = Query(50, ge=1, le=500), conn=Depends(database)):
+    return as_dicts(
+        conn.execute("SELECT * FROM alerts ORDER BY id DESC LIMIT %s", (limit,))
+    )
 
 
 @router.get("/quarantine")

@@ -15,3 +15,5 @@ header a.current { color: #fff; border-bottom: 2px solid #fff; }
 .split { display: grid; grid-template-columns: 1fr 320px; height: calc(100vh - 40px); }
 .map { height: 100%; }
 aside { overflow-y: auto; padding: 12px; }
+.alerts { padding-left: 16px; cursor: pointer; max-height: 240px; overflow-y: auto; }
+aside input { width: 90px; margin-right: 4px; }

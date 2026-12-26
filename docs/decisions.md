@@ -160,3 +160,8 @@
 - **Decision:** every change takes the next number from a sequence; each connection asks every 0.25 s for rows above the last number it sent.
 - **Reason:** no extra broker or LISTEN/NOTIFY, and a new client gets a snapshot with the same query. It relies on the analyzer being the only writer, so numbers become visible in order.
 - **Trade-off:** up to 0.25 s added latency and one query per client per interval. Running two analyzers would need another scheme.
+
+## 33. Geofence crossings are found by the analyzer with PostGIS
+- **Decision:** zones are stored as polygons (the API creates circles). One query per batch finds which zones contain each position; a change from the vehicle's last set raises an alert.
+- **Reason:** the database does the geometry, with an index, and remembering the set makes redelivery silent.
+- **Trade-off:** a vehicle that passes through a small zone between two reports is missed.

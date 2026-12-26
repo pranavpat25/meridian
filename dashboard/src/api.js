@@ -6,13 +6,25 @@ export async function get(path) {
   return response.json();
 }
 
-export async function post(path) {
-  // The header proves the request comes from this page; see meridian/api.py.
-  const response = await fetch(path, { method: "POST", headers: { "X-Meridian": "1" } });
+// Changes to the server. The header proves the request comes from this page;
+// see meridian/api.py.
+export async function send(method, path, data) {
+  const headers = { "X-Meridian": "1" };
+  if (data) headers["Content-Type"] = "application/json";
+  const response = await fetch(path, {
+    method,
+    headers,
+    body: data && JSON.stringify(data),
+  });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.detail || `${response.status}`);
+  if (!response.ok) {
+    const detail = typeof body.detail === "string" ? body.detail : null;
+    throw new Error(detail || `request failed (${response.status})`);
+  }
   return body;
 }
+
+export const post = (path, data) => send("POST", path, data);
 
 // Fetch a path now and every few seconds. Returns [data, reload].
 export function usePolled(path, seconds = 3) {

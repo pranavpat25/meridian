@@ -15,10 +15,13 @@ export function markerStyle(vehicle, selected) {
   };
 }
 
-export default function MapView({ vehicles, selected, onSelect }) {
+export default function MapView({ vehicles, selected, onSelect, zones, onMapClick }) {
   const element = useRef(null);
   const map = useRef(null);
   const markers = useRef(new Map());
+  const zoneLayer = useRef(null);
+  const click = useRef(onMapClick);
+  click.current = onMapClick;
 
   useEffect(() => {
     map.current = L.map(element.current).setView(CENTER, 13);
@@ -26,6 +29,8 @@ export default function MapView({ vehicles, selected, onSelect }) {
       maxZoom: 19,
       attribution: "&copy; OpenStreetMap contributors",
     }).addTo(map.current);
+    zoneLayer.current = L.layerGroup().addTo(map.current);
+    map.current.on("click", (e) => click.current?.(e.latlng));
     const drawn = markers.current;
     return () => {
       map.current.remove();
@@ -34,12 +39,22 @@ export default function MapView({ vehicles, selected, onSelect }) {
   }, []);
 
   useEffect(() => {
+    zoneLayer.current.clearLayers();
+    for (const zone of zones || []) {
+      L.geoJSON(zone.area, { interactive: false, style: { color: "#444", weight: 1 } })
+        .addTo(zoneLayer.current);
+    }
+  }, [zones]);
+
+  useEffect(() => {
     for (const vehicle of vehicles.values()) {
       if (vehicle.lat === null) continue;
       const key = keyOf(vehicle);
       let marker = markers.current.get(key);
       if (!marker) {
-        marker = L.circleMarker([vehicle.lat, vehicle.lon]).addTo(map.current);
+        marker = L.circleMarker([vehicle.lat, vehicle.lon], {
+          bubblingMouseEvents: false,
+        }).addTo(map.current);
         marker.on("click", () => onSelect(key));
         markers.current.set(key, marker);
       }

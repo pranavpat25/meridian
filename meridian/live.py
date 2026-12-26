@@ -16,11 +16,20 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "api", "testserver"}
 
 router = APIRouter()
 
-VEHICLES = (
-    "SELECT oem, vehicle_id, ts, lat, lon, speed_kmh, heading_deg, fuel_pct, "
-    "battery_pct, ignition_on, version FROM vehicle_state "
-    "WHERE version > %s ORDER BY version"
-)
+VEHICLES = """
+SELECT v.oem, v.vehicle_id, v.ts, v.lat, v.lon, v.speed_kmh, v.heading_deg,
+       v.fuel_pct, v.battery_pct, v.ignition_on, v.version,
+       a.kind AS alert, a.created_at AS alert_at
+FROM vehicle_state v
+LEFT JOIN LATERAL (  -- the newest alert of the last two minutes
+    SELECT kind, created_at FROM alerts
+    WHERE alerts.oem = v.oem AND alerts.vehicle_id = v.vehicle_id
+      AND created_at > now() - interval '2 minutes'
+    ORDER BY created_at DESC LIMIT 1
+) a ON true
+WHERE v.version > %s
+ORDER BY v.version
+"""
 
 
 def changed_since(conn, version: int) -> list[dict]:
