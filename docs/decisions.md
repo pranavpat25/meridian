@@ -180,3 +180,8 @@
 - **Decision:** `(oem, vehicle_id, ts DESC)` on `canonical_events`.
 - **Reason:** on 2,000,000 generated rows the trip query went from a median of 21.6 ms to 1.2 ms (`scripts/isolated.sh .venv/bin/python -m load.query_tuning`).
 - **Trade-off:** every insert maintains one more index; the load test figures include that cost.
+
+## 37. "Sustained" has a written definition
+- **Decision:** a load step counts only if 95% of the target was accepted, nothing failed, every accepted event was stored, workers caught up within 5 s and p99 was at most 2 s.
+- **Reason:** "accepted by the API" alone would have called 32,000 events/s a success while latency was 8 s.
+- **Trade-off:** the limits are a judgement; other limits would give another headline figure.
