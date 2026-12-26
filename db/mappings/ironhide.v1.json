@@ -1,0 +1,17 @@
+{
+  "format": "csv",
+  "columns": ["vid", "sn", "dt", "la", "lo", "spd", "hd", "odo", "fl", "et", "ig"],
+  "fields": {
+    "vehicle_id": {"path": "vid"},
+    "ts": {"path": "dt", "time_format": "%d/%m/%Y %H:%M:%S %z"},
+    "seq": {"path": "sn"},
+    "lat": {"path": "la"},
+    "lon": {"path": "lo"},
+    "speed_kmh": {"path": "spd"},
+    "heading_deg": {"path": "hd"},
+    "odometer_km": {"path": "odo"},
+    "fuel_pct": {"path": "fl"},
+    "engine_temp_c": {"path": "et"},
+    "ignition_on": {"path": "ig"}
+  }
+}

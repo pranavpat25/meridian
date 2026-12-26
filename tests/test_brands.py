@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import pytest
 
 from meridian.mappings import build_adapters, seed_rows
+from simulators.ironhide import IronhideVehicle
 from simulators.kestrel import KestrelVehicle
 from simulators.voltra import Vehicle, encode, simulate
 
@@ -45,7 +46,30 @@ def test_kestrel_is_converted_to_metric():
     assert event.engine_temp_c == pytest.approx(vehicle.motor_temp_c + 45, abs=0.1)
 
 
-@pytest.mark.parametrize("vehicle_class", [KestrelVehicle])
+def test_ironhide_csv_with_local_time():
+    vehicle, event = check("ironhide", IronhideVehicle)
+    assert "+0530" in drive(IronhideVehicle)[1]
+    assert event.fuel_pct == pytest.approx(vehicle.battery_pct, abs=0.1)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [b"IRH-001,1", b"a,b,c,d,e,f,g,h,i,j,k", b'IRH-001,"unterminated'],
+    ids=["too-few-columns", "bad-values", "broken-quote"],
+)
+def test_bad_csv_lines_raise(line):
+    with pytest.raises(Exception):
+        ADAPTERS["ironhide"](line, START)
+
+
+def test_empty_csv_cells_are_null_readings():
+    cells = drive(IronhideVehicle)[1].split(",")
+    cells[5] = cells[8] = ""
+    event = ADAPTERS["ironhide"](",".join(cells).encode(), START)
+    assert event.speed_kmh is None and event.fuel_pct is None
+
+
+@pytest.mark.parametrize("vehicle_class", [KestrelVehicle, IronhideVehicle])
 def test_brands_do_not_drive_identically(vehicle_class):
     assert vehicle_class(1, 1).position() != Vehicle(1, 1).position()
     lines = list(simulate(2, 3, 5, 1, START, vehicle_class))
