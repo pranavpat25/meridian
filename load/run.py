@@ -127,6 +127,16 @@ def busiest() -> str:
     return ", ".join(f"{name.split('-')[-2]} {cpu}" for cpu, name in map(str.split, lines[:4]))
 
 
+def is_sustained(result: dict) -> bool:
+    return (
+        result["achieved"] >= MIN_ACHIEVED * result["target"]
+        and not result["failures"]
+        and result["stored"] == result["sent"]
+        and result["drain_s"] <= MAX_DRAIN_SECONDS
+        and result["p99_ms"] <= MAX_P99_MS
+    )
+
+
 def step(rate: int, seconds: int) -> dict:
     ingest = f"http://127.0.0.1:{os.environ['INGEST_PORT']}"
     run = uuid.uuid4().hex[:8]
@@ -173,13 +183,7 @@ def step(rate: int, seconds: int) -> dict:
         "probes": f"{len(latencies)}/{probe.sent}",
         "cpu": cpu,
     }
-    result["sustained"] = (
-        result["achieved"] >= MIN_ACHIEVED * rate
-        and not failures
-        and result["stored"] == sent
-        and drain <= MAX_DRAIN_SECONDS
-        and result["p99_ms"] <= MAX_P99_MS
-    )
+    result["sustained"] = is_sustained(result)
     return result
 
 
