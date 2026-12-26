@@ -131,6 +131,7 @@ services:
     command: ["python", "-m", "meridian.analyzer"]
     environment:
       <<: *database
+      STALE_SECONDS: ${STALE_SECONDS:-60}
       KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
       CANONICAL_TOPIC: ${CANONICAL_TOPIC:-canonical.events}
     depends_on:

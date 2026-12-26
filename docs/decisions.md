@@ -165,3 +165,8 @@
 - **Decision:** zones are stored as polygons (the API creates circles). One query per batch finds which zones contain each position; a change from the vehicle's last set raises an alert.
 - **Reason:** the database does the geometry, with an index, and remembering the set makes redelivery silent.
 - **Trade-off:** a vehicle that passes through a small zone between two reports is missed.
+
+## 34. Anomaly rules are simple, fixed thresholds
+- **Decision:** `meridian/rules.py` flags speed jumps, fuel or battery drops and teleports by comparing consecutive events; the analyzer flags silence on a timer, only when it has no backlog.
+- **Reason:** each rule can be explained and tested, and needs only the previous state.
+- **Trade-off:** thresholds are tuned to the simulators, a refuel between reports hides a drop, and out-of-order events are not examined.

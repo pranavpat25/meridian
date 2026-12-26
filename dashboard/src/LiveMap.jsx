@@ -15,6 +15,7 @@ export function VehicleDetails({ vehicle }) {
         {vehicle.battery_pct == null ? "fuel" : "battery"} {level?.toFixed(0) ?? "?"}%
       </p>
       <p>Last report {new Date(vehicle.ts).toLocaleTimeString()}</p>
+      {vehicle.stale && <p className="bad">Stale: no recent data</p>}
     </div>
   );
 }

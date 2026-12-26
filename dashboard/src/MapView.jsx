@@ -4,13 +4,19 @@ import { useEffect, useRef } from "react";
 import { keyOf, OEM_COLORS } from "./live.js";
 
 const CENTER = [12.965, 77.6]; // Bengaluru, where the simulators drive
+const FLAG_MS = 2 * 60 * 1000;
 
-export function markerStyle(vehicle, selected) {
+export function isFlagged(vehicle, now = Date.now()) {
+  return Boolean(vehicle.alert_at) && now - Date.parse(vehicle.alert_at) < FLAG_MS;
+}
+
+export function markerStyle(vehicle, selected, now = Date.now()) {
+  const flagged = isFlagged(vehicle, now);
   return {
     radius: selected ? 10 : 7,
-    color: "#fff",
-    weight: 2,
-    fillColor: OEM_COLORS[vehicle.oem] || "#555",
+    color: flagged ? "#d00" : "#fff",
+    weight: flagged ? 4 : 2,
+    fillColor: vehicle.stale ? "#999" : OEM_COLORS[vehicle.oem] || "#555",
     fillOpacity: 1,
   };
 }

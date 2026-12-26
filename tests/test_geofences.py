@@ -32,8 +32,9 @@ def kinds(client):
 @pytest.mark.integration
 def test_entering_and_leaving_raise_one_alert_each(client, db):  # noqa: F811
     assert client.post("/api/geofences", json=DEPOT, headers=HEADERS).status_code == 201
-    events = [event(0, **OUTSIDE), event(5, **INSIDE), event(10, **INSIDE),
-              event(15, lat=None, lon=None), event(20, **OUTSIDE)]
+    # 2 km in 200 s: slow enough not to count as a teleport.
+    events = [event(0, **OUTSIDE), event(200, **INSIDE), event(210, **INSIDE),
+              event(220, lat=None, lon=None), event(420, **OUTSIDE)]
     for one in events:
         analyzer.analyze(db, [one])
     analyzer.analyze(db, events)  # redelivery

@@ -18,7 +18,7 @@ router = APIRouter()
 
 VEHICLES = """
 SELECT v.oem, v.vehicle_id, v.ts, v.lat, v.lon, v.speed_kmh, v.heading_deg,
-       v.fuel_pct, v.battery_pct, v.ignition_on, v.version,
+       v.fuel_pct, v.battery_pct, v.ignition_on, v.stale, v.version,
        a.kind AS alert, a.created_at AS alert_at
 FROM vehicle_state v
 LEFT JOIN LATERAL (  -- the newest alert of the last two minutes

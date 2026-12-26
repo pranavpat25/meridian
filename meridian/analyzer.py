@@ -9,6 +9,7 @@ late arrival harmless.
 
 import logging
 import os
+import time
 
 import psycopg
 from confluent_kafka import Message
@@ -16,6 +17,7 @@ from confluent_kafka.admin import AdminClient
 from dotenv import load_dotenv
 from psycopg.rows import dict_row
 
+from meridian import rules
 from meridian.canonical import CanonicalEvent
 from meridian.db import connect
 from meridian.stream import (
@@ -28,9 +30,10 @@ from meridian.stream import (
 from meridian.writer import REJECTABLE
 
 BATCH_SIZE = 500
+STALE_CHECK_SECONDS = 5
 STATE_COLUMNS = [
     "oem", "vehicle_id", "ts", "lat", "lon", "position_ts", "speed_kmh",
-    "heading_deg", "fuel_pct", "battery_pct", "ignition_on", "inside",
+    "heading_deg", "fuel_pct", "battery_pct", "ignition_on", "inside", "stale",
 ]
 UPSERT = (
     f"INSERT INTO vehicle_state ({', '.join(STATE_COLUMNS)}) "
@@ -46,6 +49,7 @@ logger = logging.getLogger("analyzer")
 def next_state(previous: dict | None, event: CanonicalEvent) -> dict:
     state = {c: getattr(event, c, None) for c in STATE_COLUMNS}
     state["inside"] = previous["inside"] if previous else []
+    state["stale"] = False
     state["position_ts"] = event.ts if event.lat is not None else None
     if event.lat is None and previous:  # keep the last known position
         for column in ("lat", "lon", "position_ts", "heading_deg"):
@@ -109,7 +113,7 @@ def apply(conn: psycopg.Connection, events: list[CanonicalEvent]) -> None:
             state = next_state(previous, event)
             if event.lat is not None:
                 state["inside"] = zones
-            found = []
+            found = [(*rule, "") for rule in rules.check(previous, event)] if previous else []
             # A vehicle's first position is where it is, not a crossing.
             if previous and previous["lat"] is not None and event.lat is not None:
                 found += crossings(previous["inside"], zones, names)
@@ -129,6 +133,27 @@ def insert_alerts(cursor, alerts: list[tuple]) -> None:
         "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING",
         alerts,
     )
+
+
+def flag_stale(conn: psycopg.Connection, seconds: int) -> int:
+    """Alert once for each vehicle not heard from for this long.
+
+    Time is measured from when the event was processed, not the device clock.
+    """
+    with conn.transaction(), conn.cursor() as cursor:
+        silent = cursor.execute(
+            "UPDATE vehicle_state SET stale = true, "
+            "version = nextval('vehicle_state_version') "
+            "WHERE NOT stale AND updated_at < now() - make_interval(secs => %s) "
+            "RETURNING oem, vehicle_id, ts, lat, lon",
+            (seconds,),
+        ).fetchall()
+        detail = f"no data for {seconds} s"
+        insert_alerts(
+            cursor,
+            [(o, v, "stale", ts, lat, lon, detail, "") for o, v, ts, lat, lon in silent],
+        )
+    return len(silent)
 
 
 def analyze(conn: psycopg.Connection, events: list[CanonicalEvent]) -> None:
@@ -160,7 +185,9 @@ def main() -> None:
     topic = os.environ.get("CANONICAL_TOPIC", "canonical.events")
     ensure_topic(AdminClient({"bootstrap.servers": servers}), topic, keep_forever=True)
 
+    stale_after = int(os.environ.get("STALE_SECONDS", "60"))
     stopping = stop_requested()
+    next_check = 0.0
     with connect() as conn:
         consumer = create_consumer(servers, group="analyzer")
         consumer.subscribe([topic])
@@ -172,6 +199,10 @@ def main() -> None:
                     raise_for_errors(messages)
                     analyze(conn, parse(messages))
                     commit_batch(consumer, messages)  # after the database
+                # Not while catching up: a backlog would look like silence.
+                elif time.monotonic() >= next_check:
+                    next_check = time.monotonic() + STALE_CHECK_SECONDS
+                    flag_stale(conn, stale_after)
         finally:
             consumer.close()
 
