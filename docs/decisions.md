@@ -120,3 +120,8 @@
 - **Decision:** `simulators/fleet.py` drives all brands in real time, retries a batch until it gets 202, and can duplicate, delay and corrupt payloads, cause sudden jumps and emit two unmapped formats.
 - **Reason:** the demo, the anomaly rules and the chaos test all need realistic bad traffic.
 - **Trade-off:** it is a test tool, not a load generator; load testing uses Locust.
+
+## 25. A quarantine worker loads the topic into a table and replays
+- **Decision:** `meridian/quarantine.py` stores `quarantine.events` in a table keyed by raw topic, partition and offset. When an OEM gets a new mapping, it converts that OEM's pending rows and publishes the successes straight to `canonical.events`.
+- **Reason:** the table can be queried by the dashboard and the agent. Replaying through `raw.events` would copy raw data and race the normalizer's mapping refresh.
+- **Trade-off:** conversion happens in two workers (both use `mappings.py`). Rows that stay unreadable, such as torn payloads, stay pending for good.

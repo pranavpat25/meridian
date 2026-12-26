@@ -111,6 +111,21 @@ services:
     # Exits when PostgreSQL or the stream fails; uncommitted events are reread.
     restart: on-failure
 
+  quarantine:
+    build: .
+    command: ["python", "-m", "meridian.quarantine"]
+    environment:
+      <<: *database
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+      QUARANTINE_TOPIC: ${QUARANTINE_TOPIC:-quarantine.events}
+      CANONICAL_TOPIC: ${CANONICAL_TOPIC:-canonical.events}
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: on-failure
+
   # Demo traffic: docker compose --profile demo up -d
   simulator:
     build: .
