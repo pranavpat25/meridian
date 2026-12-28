@@ -75,5 +75,4 @@ The integration tests run against the running containers, so rebuild after a cod
 ## Read more
 - [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md): how each part works, following one event
 - [docs/decisions.md](docs/decisions.md): each decision and its trade-off
-- [docs/INTERVIEW.md](docs/INTERVIEW.md): practice questions
 - [SPEC.md](SPEC.md): what was to be built
