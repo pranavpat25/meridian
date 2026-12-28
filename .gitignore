@@ -6,3 +6,4 @@ __pycache__/
 .pytest-out.*
 dashboard/node_modules/
 dashboard/dist/
+*.local.md
