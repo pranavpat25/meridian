@@ -61,6 +61,13 @@ Latency is ingest to dashboard WebSocket. Each step lasted up to 60 s.
 
 No accuracy figure for a real LLM is claimed: none has been measured.
 
+## Known limits
+- **The real model has never been called.** The request to Claude is tested only against a stub, so the demo and every test use recorded answers or name matching.
+- **The automatic checks can pass a wrong mapping.** Known cases: latitude and longitude swapped, day and month swapped, a missed Fahrenheit conversion, a missed mph or miles conversion when a vehicle's samples are over 60 s apart, and a mapping with no position or speed. They also do not check that a new version still reads the payloads the old one handled. The person approving is the real safeguard.
+- **A wrong mapping cannot be corrected afterwards.** Once its events are stored, a better version changes only new ones: parked payloads are replayed once, and a repeated key is ignored. The raw bytes are kept, but there is no command to process them again.
+- **One vehicle's events can arrive out of order.** Raw messages have no key, so after a backlog the analyzer may see a newer event first and skip the older one. Stored history and trips are complete, but the map's alerts can miss a crossing or an anomaly.
+- **The chaos test proves only part of the recovery claim.** It checks the final rows, not that a kill landed between writing and committing. It runs far below the peak rate, does not count repeated quarantine rows, does not kill anything during a replay, and kills processes rather than cutting the power.
+
 ## Develop and test
 ```
 python3.12 -m venv .venv
@@ -71,6 +78,9 @@ scripts/test_dashboard.sh     # dashboard tests and build, in a Node container
 scripts/chaos.sh              # kill services under load, in a separate stack
 ```
 The integration tests run against the running containers, so rebuild after a code change. They leave a few `e2e-` rows in the development database.
+
+## How it was built
+This project was built with [Claude Code](https://claude.com/claude-code), Anthropic's coding agent. Commits it helped write carry a `Co-Authored-By` line.
 
 ## Read more
 - [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md): how each part works, following one event

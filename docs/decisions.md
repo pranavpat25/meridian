@@ -24,7 +24,7 @@
 ## 5. Primary key `(idempotency_key, ts)` on a hypertable
 - **Decision:** partition `canonical_events` on `ts` and use `(idempotency_key, ts)` as the primary key.
 - **Reason:** TimescaleDB requires the partition column in every unique index. The key is built from the device timestamp, so the same event always has the same `ts`.
-- **Trade-off:** if a corrected mapping parses the same raw timestamp differently, a replay would create a second row. This must be handled when replay is built (Milestone 3).
+- **Trade-off:** if a corrected mapping parses the same raw timestamp differently, a replay would create a second row. This is still not handled; see Known limits in the README.
 
 ## 6. Plain SQL migrations with a small runner
 - **Decision:** numbered SQL files applied by `meridian/migrate.py`, recorded in `schema_migrations`.

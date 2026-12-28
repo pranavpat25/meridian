@@ -29,7 +29,7 @@ A mapping is data, not code: for each canonical field, where to find it and how 
 
 It also builds the **idempotency key** from brand, vehicle, device time and sequence number. The same report always gets the same key.
 
-Success goes to `canonical.events`, with the vehicle ID as the message key so one vehicle's events stay in order. Anything unreadable goes to `quarantine.events` with the reason.
+Success goes to `canonical.events`, with the vehicle ID as the message key, so one vehicle's events stay in the order the normalizer read them. That can differ from the order they were sent, because raw messages have no key and are spread over three partitions. Anything unreadable goes to `quarantine.events` with the reason.
 Files: `meridian/normalizer.py`, `meridian/mappings.py`, `meridian/canonical.py`.
 
 ## 4. The writer stores it
