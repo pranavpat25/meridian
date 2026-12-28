@@ -87,6 +87,23 @@ def test_rejected_requests_publish_nothing(publisher, body, oem, status):
     assert publisher.batches == []
 
 
+@pytest.mark.parametrize(
+    "headers, status",
+    [
+        ({"origin": "https://evil.example"}, 403),
+        ({"origin": "null"}, 403),
+        ({"host": "evil.example"}, 400),
+        ({"origin": "http://localhost:8000"}, 202),
+        ({"host": "ingest:8000"}, 202),  # the simulator, inside Compose
+    ],
+)
+def test_other_websites_cannot_send_events(publisher, headers, status):
+    client = TestClient(ingest.app)
+    response = client.post("/v1/ingest/voltra", content=b"x", headers=headers)
+    assert response.status_code == status
+    assert len(publisher.batches) == (1 if status == 202 else 0)
+
+
 def test_failed_publish_returns_503():
     ingest.app.state.publisher = FakePublisher(stream.PublishError("down"))
     assert post(b"x").status_code == 503

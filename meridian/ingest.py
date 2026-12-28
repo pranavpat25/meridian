@@ -2,17 +2,22 @@
 
 Payloads are not parsed here. Each non-blank line of the body becomes one
 message holding exactly those bytes.
+
+There are no accounts: it listens on localhost only. Browsers name the calling
+website in the Origin header, so requests from other websites are refused.
 """
 
 import os
 import re
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 
 from confluent_kafka import KafkaException
 from confluent_kafka.admin import AdminClient
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 from meridian.stream import (
     TIMEOUT_SECONDS,
@@ -25,6 +30,7 @@ from meridian.stream import (
 
 MAX_LINES = 1000
 MAX_BYTES = 1_000_000
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "ingest", "testserver"]
 OEM_PATTERN = re.compile(r"[a-z0-9_-]{1,32}")
 
 
@@ -43,6 +49,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Meridian ingest", lifespan=lifespan)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
 
 
 @app.get("/health")
@@ -66,6 +73,9 @@ async def read_body(request: Request) -> bytes:
 
 @app.post("/v1/ingest/{oem}", status_code=202)
 async def ingest(oem: str, request: Request):
+    origin = request.headers.get("origin")  # devices and servers send none
+    if origin is not None and urlsplit(origin).hostname not in ALLOWED_HOSTS:
+        raise HTTPException(403, "requests from other websites are refused")
     # Unknown OEM names are accepted: they are quarantined later, not refused.
     if not OEM_PATTERN.fullmatch(oem):
         raise HTTPException(400, "invalid OEM name")

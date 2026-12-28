@@ -200,3 +200,8 @@
 - **Decision:** the analyzer looks for silent vehicles every 5 seconds, unless it holds no partitions or has seen a message in the last 5 seconds that waited more than 5 seconds.
 - **Reason:** the check used to run only when a poll returned nothing. With constant traffic that never happens, so no vehicle was ever marked stale. It could also run just after a restart, before the backlog was visible.
 - **Trade-off:** while the analyzer is more than 5 seconds behind, silence is not reported at all. If the normalizer stops, every vehicle still looks silent.
+
+## 41. Ingest refuses other websites
+- **Decision:** `POST /v1/ingest/{oem}` returns 403 when the `Origin` header names another site, and unknown Host names are refused, as in the dashboard API.
+- **Reason:** a page open in the developer's browser could post fake telemetry to `127.0.0.1:8000`. Listening on localhost only does not stop that.
+- **Trade-off:** this is not authentication. Any program on the machine can still send events, and a new host name must be added to the list.
