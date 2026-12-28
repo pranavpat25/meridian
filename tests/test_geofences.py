@@ -52,6 +52,22 @@ def test_first_position_inside_is_not_an_entry(client, db):  # noqa: F811
 
 
 @pytest.mark.integration
+def test_a_zone_drawn_around_a_vehicle_is_not_an_entry(client, db):  # noqa: F811
+    analyzer.analyze(db, [event(0, **INSIDE), event(0, vehicle_id="v2", **OUTSIDE)])
+    client.post("/api/geofences", json=DEPOT, headers=HEADERS)
+    analyzer.analyze(db, [event(5, **INSIDE)])
+    assert kinds(client) == []
+
+    # Leaving it still counts, and so does really driving into the new zone.
+    analyzer.analyze(db, [event(205, **OUTSIDE)])
+    analyzer.analyze(db, [event(200, vehicle_id="v2", **INSIDE)])
+    assert kinds(client) == [
+        ("geofence_exit", "left Depot"),
+        ("geofence_enter", "entered Depot"),
+    ]
+
+
+@pytest.mark.integration
 def test_create_list_and_delete(client):
     zone_id = client.post("/api/geofences", json=DEPOT, headers=HEADERS).json()["id"]
     assert client.post("/api/geofences", json=DEPOT, headers=HEADERS).status_code == 409

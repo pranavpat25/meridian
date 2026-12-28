@@ -210,3 +210,8 @@
 - **Decision:** in JSON, a whole-number vehicle ID becomes text and a sequence made only of digits becomes a number.
 - **Reason:** both are common, and no mapping could express them, so such formats stayed in quarantine for good.
 - **Trade-off:** the ID `1234` and the text `"1234"` are now the same vehicle. Decimals, booleans and signed text are still refused.
+
+## 43. Drawing a zone around a vehicle is not an entry
+- **Decision:** before comparing, the analyzer also looks up which zones contain each vehicle's last known position, and treats it as already inside those.
+- **Reason:** a new zone is missing from the remembered set, so every vehicle already inside it raised a false "entered" alert. Ignoring new zones for a while would have hidden vehicles that really drive in.
+- **Trade-off:** the zone query checks one more point per vehicle in each batch.

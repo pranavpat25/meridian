@@ -76,17 +76,17 @@ def load_states(conn, keys: list[tuple[str, str]]) -> dict:
         return {(row["oem"], row["vehicle_id"]): row for row in cursor}
 
 
-def containing(conn, events: list[CanonicalEvent]) -> list[list[int]]:
-    """For each event, the ids of the geofences around its position."""
-    found = [[] for _ in events]
+def containing(conn, positions: list[tuple]) -> list[list[int]]:
+    """For each (lat, lon), the ids of the geofences around it."""
+    found = [[] for _ in positions]
     rows = conn.execute(
         "SELECT p.i, g.id FROM unnest(%s::int[], %s::float8[], %s::float8[]) "
         "AS p(i, lat, lon) JOIN geofences g ON ST_Covers(g.area, "
         "ST_SetSRID(ST_MakePoint(p.lon, p.lat), 4326)::geography) ORDER BY g.id",
         (
-            [i for i, e in enumerate(events) if e.lat is not None],
-            [e.lat for e in events if e.lat is not None],
-            [e.lon for e in events if e.lat is not None],
+            [i for i, (lat, _) in enumerate(positions) if lat is not None],
+            [lat for lat, _ in positions if lat is not None],
+            [lon for lat, lon in positions if lat is not None],
         ),
     ).fetchall()
     for i, geofence_id in rows:
@@ -114,7 +114,15 @@ def apply(conn: psycopg.Connection, events: list[CanonicalEvent]) -> None:
         states = load_states(conn, sorted({(e.oem, e.vehicle_id) for e in events}))
         names = dict(conn.execute("SELECT id, name FROM geofences").fetchall())
         changed, alerts, heard = {}, [], []
-        for event, zones in zip(events, containing(conn, events)):
+        zones_around = containing(
+            conn,
+            [(s["lat"], s["lon"]) for s in states.values()]
+            + [(e.lat, e.lon) for e in events],
+        )
+        # A zone drawn around a vehicle since its last event is not a crossing.
+        for state, zones in zip(states.values(), zones_around):
+            state["inside"] = sorted({*state["inside"], *zones})
+        for event, zones in zip(events, zones_around[len(states):]):
             key = (event.oem, event.vehicle_id)
             previous = states.get(key)
             if previous and event.ts <= previous["ts"]:
