@@ -78,4 +78,4 @@ Files: `meridian/quarantine.py`, `agent.py`, `providers.py`, `proposal_tests.py`
 | CI definition | `.github/workflows/ci.yml` |
 
 ## One event, end to end
-A Kestrel truck reports 31 mph → ingest stores the bytes and replies `202` → the normalizer applies `kestrel` v1 and writes 49.9 km/h with a key → the writer inserts one row → the analyzer moves the truck, sees it is now inside "MG Road" and records an alert → within a quarter of a second the dot on your map moves.
+A Kestrel truck reports 31 mph → ingest stores the bytes and replies `202` → the normalizer applies `kestrel` v1 and writes 49.9 km/h with a key → the writer inserts one row → the analyzer moves the truck, sees it is now inside "MG Road" and records an alert → at the next poll of the live feed, about a quarter of a second later at most, the server sends the change and the dot on your map moves. Measured times for the whole path are in `docs/benchmarks.md`.
