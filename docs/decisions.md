@@ -9,7 +9,7 @@
 - **Decision:** one dev-mode Redpanda broker, with `redpanda:9092` for containers and `127.0.0.1:19092` for the host.
 - **Reason:** a Kafka client reconnects to the address the broker advertises, and `localhost` means something different inside a container. Redpanda needs no JVM or separate coordinator.
 - **Why not `localhost`:** it can resolve to IPv6 first, where Docker does not publish the port. That delayed some connections by up to 11 seconds and made a test time out.
-- **Trade-off:** one broker means no replication, and dev mode relaxes durability (it does not force every write to disk). A machine crash could lose acknowledged messages, so this must be revisited before measuring the "no event lost" goal.
+- **Trade-off:** one broker means no replication, and dev mode relaxes durability (it does not force every write to disk). A machine crash could lose acknowledged messages, so this must be revisited before measuring the "no event lost" goal (done in decision 38).
 
 ## 3. The health check does real work
 - **Decision:** `scripts/healthcheck.py` runs a query per extension and sends a message through a temporary topic.
@@ -174,7 +174,7 @@
 ## 35. Acknowledge only what is on disk, and test by killing services
 - **Decision:** durable topics set `write.caching=false`; consumers use a 10 s session timeout; long-running services restart. `tests/test_chaos.py` kills services with SIGKILL under load in a separate copy of the stack (`scripts/chaos.sh`) and checks every event is stored exactly once.
 - **Reason:** Redpanda's dev mode acknowledges before writing to disk, and "no loss" is a claim to test, not assume.
-- **Trade-off:** each write waits for the disk. The test kills processes, not the machine, so it does not prove safety against power loss.
+- **Trade-off:** each write waits for the disk. The test kills processes, not the machine, so it does not prove safety against power loss. This entry was wrong about the disk until decision 38: the broker was still skipping fsync.
 
 ## 36. One index for vehicle history, added after measuring
 - **Decision:** `(oem, vehicle_id, ts DESC)` on `canonical_events`.
@@ -185,3 +185,8 @@
 - **Decision:** a load step counts only if 95% of the target was accepted, nothing failed, every accepted event was stored, workers caught up within 5 s and p99 was at most 2 s.
 - **Reason:** "accepted by the API" alone would have called 32,000 events/s a success while latency was 8 s.
 - **Trade-off:** the limits are a judgement; other limits would give another headline figure.
+
+## 38. The broker must not skip fsync
+- **Decision:** Redpanda starts with `--unsafe-bypass-fsync=false`, and a test reads the running broker's flags.
+- **Reason:** `write.caching=false` alone did not do what decision 35 claimed. Dev mode adds `--unsafe-bypass-fsync=true`, so a 202 could be sent before the data was on disk. Removing the mode is not enough, because the image's own config also turns the bypass on.
+- **Trade-off:** each acknowledgement waits for a real fsync. No test cuts the power, so this rests on the broker's documented behaviour, and on Docker's virtual disk passing the flush on to the Mac.

@@ -32,6 +32,9 @@ services:
       - redpanda
       - start
       - --mode=dev-container
+      # The mode, and the image's own config, skip fsync: a power cut could then
+      # lose events that were already acknowledged. Only this flag undoes it.
+      - --unsafe-bypass-fsync=false
       - --smp=1
       - --memory=1G
       # Two listeners: a client reconnects to the address the broker advertises,

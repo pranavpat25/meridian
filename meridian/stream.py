@@ -29,8 +29,8 @@ PARTITIONS = 3
 # it is added to the latency of every event. It was 1 s; see docs/benchmarks.md.
 BATCH_WAIT_SECONDS = 0.05
 # -1 turns a limit off. Redpanda's default would delete data after 7 days.
-# write.caching off: acknowledge only after the data is on disk. The dev mode
-# turns it on, and a killed broker could then lose acknowledged events.
+# write.caching off: acknowledge only after fsync. This works only because the
+# broker runs without --unsafe-bypass-fsync; see docker-compose.yml.
 DURABLE = {"retention.ms": "-1", "retention.bytes": "-1", "write.caching": "false"}
 # Ingest accepts 1,000,000 bytes. This leaves room for the headers quarantine
 # adds, and stays below the broker's own limit of 1,048,576.

@@ -1,4 +1,5 @@
 import os
+import subprocess
 import time
 import uuid
 
@@ -149,6 +150,17 @@ def test_existing_topic_is_changed_to_keep_data(temp_topic):
     config = admin.describe_configs([resource])[resource].result(timeout=10)
     assert config["retention.ms"].value == "-1"
     assert config["write.caching"].value == "false"
+
+
+@pytest.mark.integration
+def test_broker_does_not_skip_fsync():
+    # write.caching=false means nothing if the broker ignores fsync itself.
+    command = subprocess.run(
+        ["docker", "compose", "exec", "-T", "redpanda", "cat", "/proc/1/cmdline"],
+        check=True, capture_output=True, text=True,
+    ).stdout.split("\0")
+    flags = [a for a in command if a.startswith("--unsafe-bypass-fsync")]
+    assert flags == ["--unsafe-bypass-fsync=false"]
 
 
 def read(topic, count):
