@@ -1,9 +1,9 @@
 # Benchmarks
 
-Measured on 2026-12-26 and 27. Only figures produced by the commands shown.
+Measured on 2026-12-29, all in one session and with the broker calling fsync before it acknowledges (decision 38). Only figures produced by the commands shown.
 
 ## Machine
-MacBook Pro, Apple M3 Pro (11 cores, 18 GB), macOS 26.7.3. Docker 29.4.1 (arm64) with 11 CPUs and 7.8 GB. One instance of each service, Redpanda with `--smp=1`. The load generator ran on the same machine.
+MacBook Pro, Apple M3 Pro (11 cores, 18 GB), macOS 26.7.3. Docker 29.4.1 (arm64) with 11 CPUs and 7.8 GB. One instance of each service, Redpanda with `--smp=1`. The load generator ran on the same machine, on mains power with Low Power Mode off.
 
 ## Load test
 ```
@@ -19,18 +19,18 @@ A step is **sustained** if at least 95% of the target rate was accepted, no requ
 
 | Target events/s | Accepted events/s | Events | Stored | Drain s | p50 ms | p95 ms | p99 ms | Sustained |
 |---:|---:|---:|---:|---:|---:|---:|---:|:--|
-| 500 | 508 | 30,000 | 30,000 | 1.0 | 224 | 345 | 367 | yes |
-| 1,000 | 1,015 | 60,000 | 60,000 | 1.0 | 228 | 350 | 372 | yes |
-| 2,000 | 2,030 | 120,000 | 120,000 | 1.0 | 233 | 353 | 388 | yes |
-| 4,000 | 4,058 | 240,000 | 240,000 | 1.0 | 228 | 358 | 390 | yes |
-| 8,000 | 8,111 | 480,000 | 480,000 | 1.1 | 245 | 389 | 469 | yes |
-| 12,000 | 12,155 | 720,000 | 720,000 | 1.3 | 262 | 494 | 577 | yes |
-| 16,000 | 16,189 | 960,000 | 960,000 | 1.6 | 295 | 583 | 691 | yes |
-| 24,000 | 24,238 | 1,440,000 | 1,440,000 | 2.0 | 407 | 759 | 867 | yes |
-| 24,000 (repeat) | 24,219 | 1,440,000 | 1,440,000 | 2.5 | 594 | 1032 | 1194 | yes |
-| 32,000 | 32,281 | 1,920,000 | 1,920,000 | 9.6 | 4225 | 7715 | 8426 | **no** |
+| 500 | 508 | 30,000 | 30,000 | 1.1 | 217 | 335 | 365 | yes |
+| 1,000 | 1,015 | 60,000 | 60,000 | 0.3 | 223 | 345 | 360 | yes |
+| 2,000 | 2,030 | 120,000 | 120,000 | 0.4 | 217 | 336 | 359 | yes |
+| 4,000 | 4,059 | 240,000 | 240,000 | 0.4 | 231 | 356 | 413 | yes |
+| 8,000 | 8,105 | 480,000 | 480,000 | 1.2 | 241 | 397 | 483 | yes |
+| 12,000 | 12,153 | 720,000 | 720,000 | 1.2 | 269 | 524 | 622 | yes |
+| 16,000 | 16,193 | 960,000 | 960,000 | 2.1 | 299 | 620 | 726 | yes |
+| 24,000 | 24,248 | 1,440,000 | 1,440,000 | 3.0 | 438 | 781 | 866 | yes |
+| 24,000 (repeat) | 24,216 | 1,440,000 | 1,440,000 | 2.8 | 497 | 877 | 1046 | yes |
+| 32,000 (latency is a lower bound) | 32,262 | 1,920,000 | 1,920,000 | 16.3 | 6460 | 11684 | 12373 | **no** |
 
-**Sustained: 24,000 events/s.** At 32,000 nothing was lost, but the pipeline fell behind. 48,000 was not run, because the ramp stops at the first failure. PostgreSQL used the most CPU at every step from 8,000 up (84% of one core in the repeat at 24,000); it was sampled once per step, so this suggests where to look and does not prove the limit.
+**Sustained: 24,000 events/s.** At 32,000 nothing was lost, but the pipeline fell behind. Only 507 of 592 latency probes came back at that rate: a probe vehicle is reused after about 10 s, so the slowest probes were overwritten and the real latency is worse than shown. At every other step all probes came back. 48,000 was not run, because the ramp stops at the first failure. PostgreSQL used the most CPU at every step from 2,000 up (73% of one core at 32,000); it was sampled once per step, so this suggests where to look and does not prove the limit.
 
 Limits of this test: one brand's format, no faults injected, at most 2,400 vehicles (each reporting 10 times a second), no geofences defined in the test stack, one run per step except 24,000.
 
@@ -39,20 +39,22 @@ Limits of this test: one brand's format, no faults injected, at most 2,400 vehic
 
 | Events/s | p50 before → after | p95 before → after | p99 before → after |
 |---:|---|---|---|
-| 500 | 694 → 223 ms | 1185 → 351 ms | 1262 → 373 ms |
-| 2,000 | 635 → 226 ms | 1106 → 345 ms | 1212 → 364 ms |
+| 500 | 680 → 218 ms | 1169 → 337 ms | 1267 → 361 ms |
+| 2,000 | 635 → 217 ms | 1099 → 344 ms | 1202 → 386 ms |
 
-`load.run --rates 500 2000`, before and after the change. The dashboard feed polls every 0.25 s, which is now a large part of what remains.
+`load.run --rates 500 2000`, on the current code with the old waits put back, and then as it is. The dashboard feed polls every 0.25 s, which is now a large part of what remains.
 
 ## Query tuning
 `scripts/isolated.sh .venv/bin/python -m load.query_tuning`: the trip query for one vehicle's last 24 hours, on 2,000,000 generated rows for 500 vehicles.
 
 | | Median of 7 runs | Plan |
 |---|---:|---|
-| Without the index | 21.6 ms | parallel sequential scan |
+| Without the index | 36.4 ms | parallel sequential scan |
 | With `(oem, vehicle_id, ts DESC)` | 1.2 ms | index scan |
+
+The time without the index depends on the day it runs. Rows are split into weekly chunks, and the scan reads the whole current chunk: 1.37 million of the 2 million rows this time.
 
 ## Recovery
 `scripts/chaos.sh` sends 40,000 events and 200 unreadable payloads while killing (SIGKILL) the writer, normalizer, analyzer, quarantine, ingest, Redpanda, PostgreSQL, then the writer and normalizer again.
 
-Result, in both of two final runs: 40,000 rows, 40,000 distinct keys, 200 payloads quarantined, every vehicle's state up to date, caught up 10 s after the last send.
+Result, in both of two runs: 40,000 rows, 40,000 distinct keys, 200 payloads quarantined, every vehicle's state up to date, caught up 11 s and 10 s after the last send.

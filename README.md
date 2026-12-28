@@ -44,19 +44,19 @@ Apple M3 Pro, 18 GB, all services and the load generator on one laptop, one inst
 
 | Events/s (target) | p50 ms | p95 ms | p99 ms | Kept up |
 |---:|---:|---:|---:|:--|
-| 500 | 224 | 345 | 367 | yes |
-| 2,000 | 233 | 353 | 388 | yes |
-| 8,000 | 245 | 389 | 469 | yes |
-| 16,000 | 295 | 583 | 691 | yes |
-| 24,000 (two runs) | 407 / 594 | 759 / 1032 | 867 / 1194 | yes |
-| 32,000 | 4225 | 7715 | 8426 | no |
+| 500 | 217 | 335 | 365 | yes |
+| 2,000 | 217 | 336 | 359 | yes |
+| 8,000 | 241 | 397 | 483 | yes |
+| 16,000 | 299 | 620 | 726 | yes |
+| 24,000 (two runs) | 438 / 497 | 781 / 877 | 866 / 1046 | yes |
+| 32,000 | over 6460 | over 11684 | over 12373 | no |
 
-Latency is ingest to dashboard WebSocket. Each step lasted up to 60 s.
+Latency is ingest to dashboard WebSocket. Each step lasted up to 60 s. At 32,000 the slowest probes were lost, so those figures are lower bounds.
 
 | Check | Result |
 |---|---|
-| Services killed nine times during 40,000 events | 40,000 stored, 0 lost, 0 duplicated |
-| Trip query, 2,000,000 rows, after adding one index | 21.6 ms → 1.2 ms |
+| Services killed nine times during 40,000 events (two runs, same result) | 40,000 stored, 0 lost, 0 duplicated |
+| Trip query, 2,000,000 rows, after adding one index | 36.4 ms → 1.2 ms |
 | Mapping baseline (name matching, no LLM) | 21 of 91 fields correct ([details](docs/eval_results.md)) |
 
 No accuracy figure for a real LLM is claimed: none has been measured.
