@@ -167,7 +167,7 @@
 - **Trade-off:** a vehicle that passes through a small zone between two reports is missed.
 
 ## 34. Anomaly rules are simple, fixed thresholds
-- **Decision:** `meridian/rules.py` flags speed jumps, fuel or battery drops and teleports by comparing consecutive events; the analyzer flags silence on a timer, only when it has no backlog.
+- **Decision:** `meridian/rules.py` flags speed jumps, fuel or battery drops and teleports by comparing consecutive events; the analyzer flags silence on a timer, only when it has no backlog (see decision 40).
 - **Reason:** each rule can be explained and tested, and needs only the previous state.
 - **Trade-off:** thresholds are tuned to the simulators, a refuel between reports hides a drop, and out-of-order events are not examined.
 
@@ -195,3 +195,8 @@
 - **Decision:** device time may be at most 5 minutes ahead of ours, instead of 24 hours. An event too old to change a vehicle's state still counts as hearing from it.
 - **Reason:** the analyzer ignores events older than the vehicle's state, so one reading 23 hours ahead froze the vehicle on the map for 23 hours and marked it stale while it was still reporting.
 - **Trade-off:** a device whose clock is always more than 5 minutes fast is quarantined until the clock is fixed. A reading up to 5 minutes ahead can still freeze the position for that long.
+
+## 40. Silence is checked on a timer, not when idle
+- **Decision:** the analyzer looks for silent vehicles every 5 seconds, unless it holds no partitions or has seen a message in the last 5 seconds that waited more than 5 seconds.
+- **Reason:** the check used to run only when a poll returned nothing. With constant traffic that never happens, so no vehicle was ever marked stale. It could also run just after a restart, before the backlog was visible.
+- **Trade-off:** while the analyzer is more than 5 seconds behind, silence is not reported at all. If the normalizer stops, every vehicle still looks silent.

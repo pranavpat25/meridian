@@ -32,6 +32,7 @@ from meridian.writer import REJECTABLE
 
 BATCH_SIZE = 500
 STALE_CHECK_SECONDS = 5
+BACKLOG_SECONDS = 5  # a message that waited longer means we are catching up
 STATE_COLUMNS = [
     "oem", "vehicle_id", "ts", "lat", "lon", "position_ts", "speed_kmh",
     "heading_deg", "fuel_pct", "battery_pct", "ignition_on", "inside", "stale",
@@ -189,6 +190,11 @@ def parse(messages: list[Message]) -> list[CanonicalEvent]:
     return events
 
 
+def catching_up(messages: list[Message]) -> bool:
+    oldest_allowed = (time.time() - BACKLOG_SECONDS) * 1000
+    return any(message.timestamp()[1] < oldest_allowed for message in messages)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     load_dotenv()
@@ -198,11 +204,11 @@ def main() -> None:
 
     stale_after = int(os.environ.get("STALE_SECONDS", "60"))
     stopping = stop_requested()
-    next_check = 0.0
     with connect() as conn:
         consumer = create_consumer(servers, group="analyzer")
         consumer.subscribe([topic])
         logger.info("reading %s", topic)
+        next_check = time.monotonic() + STALE_CHECK_SECONDS
         try:
             while not stopping():
                 messages = consumer.consume(BATCH_SIZE, timeout=BATCH_WAIT_SECONDS)
@@ -210,9 +216,13 @@ def main() -> None:
                     raise_for_errors(messages)
                     analyze(conn, parse(messages))
                     commit_batch(consumer, messages)  # after the database
-                # Not while catching up: a backlog would look like silence.
-                elif time.monotonic() >= next_check:
-                    next_check = time.monotonic() + STALE_CHECK_SECONDS
+                # A backlog would look like silence, so wait until none is seen
+                # for a while. Without partitions we cannot see one.
+                now = time.monotonic()
+                if catching_up(messages) or not consumer.assignment():
+                    next_check = now + STALE_CHECK_SECONDS
+                elif now >= next_check:
+                    next_check = now + STALE_CHECK_SECONDS
                     flag_stale(conn, stale_after)
         finally:
             consumer.close()

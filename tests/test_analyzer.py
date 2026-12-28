@@ -1,4 +1,6 @@
+import time
 import uuid
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -7,6 +9,7 @@ from meridian import analyzer, live
 from meridian.canonical import CanonicalEvent
 from meridian.migrate import migrate
 from tests.test_canonical import event_data
+from tests.test_normalizer import RawMessage
 
 START = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
 
@@ -44,6 +47,60 @@ def test_an_event_without_position_keeps_the_last_one():
 )
 def test_only_local_pages_may_open_the_feed(origin, allowed):
     assert live.allowed_origin(origin) is allowed
+
+
+class BusyConsumer:
+    """Returns one message on every poll, and never an empty batch."""
+
+    def __init__(self, age_seconds, assigned=True):
+        self.age, self.assigned, self.polls = age_seconds, assigned, 0
+
+    def subscribe(self, topics): ...
+    def commit(self, offsets, asynchronous): ...
+    def close(self): ...
+
+    def assignment(self):
+        return ["partition 0"] if self.assigned else []
+
+    def consume(self, count, timeout):
+        self.polls += 1
+        time.sleep(0.01)
+        if not self.assigned:
+            return []
+        message = RawMessage(b"{}")
+        message.timestamp = lambda: (1, (time.time() - self.age) * 1000)
+        return [message]
+
+
+def stale_checks(monkeypatch, consumer):
+    """Run the worker for 30 polls and count its checks for silent vehicles."""
+    checks = []
+    monkeypatch.setenv("KAFKA_BOOTSTRAP_SERVERS", "unused")
+    monkeypatch.setattr(analyzer, "STALE_CHECK_SECONDS", 0.05)
+    monkeypatch.setattr(analyzer, "load_dotenv", lambda: None)
+    monkeypatch.setattr(analyzer, "AdminClient", lambda config: None)
+    monkeypatch.setattr(analyzer, "ensure_topic", lambda *args, **kwargs: None)
+    monkeypatch.setattr(analyzer, "connect", nullcontext)
+    monkeypatch.setattr(analyzer, "create_consumer", lambda *args, **kwargs: consumer)
+    monkeypatch.setattr(analyzer, "stop_requested", lambda: lambda: consumer.polls >= 30)
+    monkeypatch.setattr(analyzer, "analyze", lambda conn, events: None)
+    monkeypatch.setattr(analyzer, "flag_stale", lambda conn, after: checks.append(after))
+    analyzer.main()
+    return len(checks)
+
+
+def test_silence_is_checked_under_constant_traffic(monkeypatch):
+    assert stale_checks(monkeypatch, BusyConsumer(age_seconds=0)) >= 2
+
+
+def test_silence_is_not_checked_while_catching_up(monkeypatch):
+    # A backlog would look like silence.
+    assert stale_checks(monkeypatch, BusyConsumer(age_seconds=60)) == 0
+
+
+def test_silence_is_not_checked_before_there_is_anything_to_read(monkeypatch):
+    # After a restart, the backlog is not visible until partitions are assigned.
+    assert stale_checks(monkeypatch, BusyConsumer(0, assigned=False)) == 0
 
 
 @pytest.mark.integration
