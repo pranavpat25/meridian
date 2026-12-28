@@ -86,3 +86,6 @@ This project was built with [Claude Code](https://claude.com/claude-code), Anthr
 - [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md): how each part works, following one event
 - [docs/decisions.md](docs/decisions.md): each decision and its trade-off
 - [SPEC.md](SPEC.md): what was to be built
+
+## License
+[MIT](LICENSE)
