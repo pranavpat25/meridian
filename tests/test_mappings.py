@@ -68,6 +68,22 @@ def test_conversion_needs_a_real_number(value):
         run(with_fields(speed_kmh={"path": "mph", "unit": "mph"}), mph=value)
 
 
+def test_whole_number_ids_and_digit_sequences_are_read():
+    event = run(with_fields(), id=1234, n="007")
+    assert event.vehicle_id == "1234"
+    assert event.idempotency_key == run(with_fields(), id="1234", n=7).idempotency_key
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{"id": 12.5}, {"id": True}, {"n": "1.0"}, {"n": "-1"}, {"n": ""}, {"n": "²"},
+     {"n": 1.0}, {"n": True}],
+)
+def test_other_types_of_id_and_sequence_are_refused(changes):
+    with pytest.raises(ValueError):
+        run(with_fields(), **changes)
+
+
 def test_zero_capacity_is_refused():
     mapping = with_fields(fuel_pct={"path": "fuel", "percent_of": "tank"})
     with pytest.raises(ValueError, match="capacity"):

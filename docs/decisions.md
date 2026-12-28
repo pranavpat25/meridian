@@ -205,3 +205,8 @@
 - **Decision:** `POST /v1/ingest/{oem}` returns 403 when the `Origin` header names another site, and unknown Host names are refused, as in the dashboard API.
 - **Reason:** a page open in the developer's browser could post fake telemetry to `127.0.0.1:8000`. Listening on localhost only does not stop that.
 - **Trade-off:** this is not authentication. Any program on the machine can still send events, and a new host name must be added to the list.
+
+## 42. Numeric vehicle IDs and text sequences are read
+- **Decision:** in JSON, a whole-number vehicle ID becomes text and a sequence made only of digits becomes a number.
+- **Reason:** both are common, and no mapping could express them, so such formats stayed in quarantine for good.
+- **Trade-off:** the ID `1234` and the text `"1234"` are now the same vehicle. Decimals, booleans and signed text are still refused.

@@ -138,7 +138,10 @@ def read_field(record: object, spec: MappingSpec, target: str) -> object:
     if target == "ts":
         return parse_time(value, rule.time_format)
     if target == "seq":
-        return int(value) if is_csv else value
+        digits = isinstance(value, str) and value.isascii() and value.isdigit()
+        return int(value) if is_csv or digits else value
+    if target == "vehicle_id":
+        return str(value) if type(value) is int else value  # not a bool or float
     if target == "ignition_on":
         return {"1": True, "0": False}.get(value, value) if is_csv else value
     if rule.unit or rule.percent_of:
