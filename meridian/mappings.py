@@ -29,7 +29,9 @@ CONVERSIONS: dict[str, Callable[[float], float]] = {
 }
 # Device clocks outside this window are wrong, not just late.
 EARLIEST_TIME = datetime(2000, 1, 1, tzinfo=timezone.utc)
-MAX_CLOCK_SKEW = timedelta(hours=24)
+# A time ahead of ours hides the vehicle's later events from the analyzer until
+# the real time catches up, so this must stay short.
+MAX_CLOCK_SKEW = timedelta(minutes=5)
 
 TARGET_UNITS = {
     "speed_kmh": {"mph"},

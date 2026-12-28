@@ -112,7 +112,7 @@
 - **Trade-off:** the absolute fuel volume is kept only in the raw payload.
 
 ## 23. Device time must be plausible
-- **Decision:** a payload dated before 2000 or more than 24 hours after it was received is quarantined.
+- **Decision:** a payload dated before 2000 or more than 24 hours after it was received is quarantined (5 minutes since decision 39).
 - **Reason:** a broken device clock would store rows in the wrong place and break trips and latest position.
 - **Trade-off:** fixed limits. Late data is still accepted, however old since 2000.
 
@@ -190,3 +190,8 @@
 - **Decision:** Redpanda starts with `--unsafe-bypass-fsync=false`, and a test reads the running broker's flags.
 - **Reason:** `write.caching=false` alone did not do what decision 35 claimed. Dev mode adds `--unsafe-bypass-fsync=true`, so a 202 could be sent before the data was on disk. Removing the mode is not enough, because the image's own config also turns the bypass on.
 - **Trade-off:** each acknowledgement waits for a real fsync. No test cuts the power, so this rests on the broker's documented behaviour, and on Docker's virtual disk passing the flush on to the Mac.
+
+## 39. A fast device clock must not freeze a vehicle
+- **Decision:** device time may be at most 5 minutes ahead of ours, instead of 24 hours. An event too old to change a vehicle's state still counts as hearing from it.
+- **Reason:** the analyzer ignores events older than the vehicle's state, so one reading 23 hours ahead froze the vehicle on the map for 23 hours and marked it stale while it was still reporting.
+- **Trade-off:** a device whose clock is always more than 5 minutes fast is quarantined until the clock is fixed. A reading up to 5 minutes ahead can still freeze the position for that long.

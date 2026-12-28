@@ -63,6 +63,35 @@ def test_redelivery_changes_nothing(db):
     assert live.changed_since(db, version) == []
 
 
+def two_minutes_pass(conn):
+    conn.execute("UPDATE vehicle_state SET updated_at = now() - interval '2 minutes'")
+
+
+@pytest.mark.integration
+def test_a_vehicle_that_reports_with_an_old_time_is_not_silent(db):
+    analyzer.analyze(db, [event(240, speed_kmh=20)])  # its clock was briefly fast
+    two_minutes_pass(db)
+    late = event(5, speed_kmh=10, received_at=datetime.now(timezone.utc))
+    analyzer.analyze(db, [late])
+    assert analyzer.flag_stale(db, 60) == 0
+    assert state(db)["speed_kmh"] == 20  # still the newest reading
+
+
+@pytest.mark.integration
+def test_only_newly_received_events_end_silence(db):
+    analyzer.analyze(db, [event(240)])
+    two_minutes_pass(db)
+    assert analyzer.flag_stale(db, 60) == 1
+    version = state(db)["version"]
+
+    analyzer.analyze(db, [event(5)])  # redelivered or replayed: received long ago
+    assert live.changed_since(db, version) == []
+
+    analyzer.analyze(db, [event(5, received_at=datetime.now(timezone.utc))])
+    [vehicle] = live.changed_since(db, version)  # so the map hears about it
+    assert vehicle["stale"] is False
+
+
 @pytest.mark.integration
 def test_one_unstorable_event_does_not_block_the_others(db):
     analyzer.analyze(db, [event(vehicle_id="bad\x00"), event(vehicle_id="good")])

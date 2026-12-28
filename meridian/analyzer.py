@@ -4,7 +4,7 @@ Run: python -m meridian.analyzer
 
 Separate from the writer, so a fault here never stops events being stored.
 Only events newer than a vehicle's state change it, which makes redelivery and
-late arrival harmless.
+late arrival harmless. An older event still shows that the vehicle is not silent.
 """
 
 import logging
@@ -42,6 +42,13 @@ UPSERT = (
     "ON CONFLICT (oem, vehicle_id) DO UPDATE SET "
     + ", ".join(f"{c} = EXCLUDED.{c}" for c in STATE_COLUMNS[2:])
     + ", version = nextval('vehicle_state_version'), updated_at = now()"
+)
+# For an event too old to change the state. A redelivered or replayed event was
+# received before updated_at, so it changes nothing.
+HEARD = (
+    "UPDATE vehicle_state SET updated_at = %(at)s, stale = false, "
+    "version = CASE WHEN stale THEN nextval('vehicle_state_version') ELSE version END "
+    "WHERE oem = %(oem)s AND vehicle_id = %(vehicle_id)s AND updated_at < %(at)s"
 )
 
 logger = logging.getLogger("analyzer")
@@ -105,12 +112,14 @@ def apply(conn: psycopg.Connection, events: list[CanonicalEvent]) -> None:
     with conn.transaction():
         states = load_states(conn, sorted({(e.oem, e.vehicle_id) for e in events}))
         names = dict(conn.execute("SELECT id, name FROM geofences").fetchall())
-        changed, alerts = {}, []
+        changed, alerts, heard = {}, [], []
         for event, zones in zip(events, containing(conn, events)):
             key = (event.oem, event.vehicle_id)
             previous = states.get(key)
             if previous and event.ts <= previous["ts"]:
-                continue  # already seen, or older than what we have
+                # Already seen, or older than what we have.
+                heard.append({"oem": key[0], "vehicle_id": key[1], "at": event.received_at})
+                continue
             state = next_state(previous, event)
             if event.lat is not None:
                 state["inside"] = zones
@@ -125,6 +134,7 @@ def apply(conn: psycopg.Connection, events: list[CanonicalEvent]) -> None:
             states[key] = changed[key] = state
         with conn.cursor() as cursor:
             cursor.executemany(UPSERT, list(changed.values()))
+            cursor.executemany(HEARD, heard)
             insert_alerts(cursor, alerts)
 
 
@@ -139,7 +149,7 @@ def insert_alerts(cursor, alerts: list[tuple]) -> None:
 def flag_stale(conn: psycopg.Connection, seconds: int) -> int:
     """Alert once for each vehicle not heard from for this long.
 
-    Time is measured from when the event was processed, not the device clock.
+    Time is measured from when we last heard from it, not by the device clock.
     """
     with conn.transaction(), conn.cursor() as cursor:
         silent = cursor.execute(
