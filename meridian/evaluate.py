@@ -31,8 +31,8 @@ def same(a: list, b: list | None) -> bool:
         return False
     return all(
         abs(x - y) <= 1e-6 * max(1, abs(x))
-        if isinstance(x, float) or isinstance(y, float)
-        else x == y
+        if isinstance(x, (int, float)) and isinstance(y, (int, float))
+        else x == y  # different types are never equal
         for x, y in zip(a, b)
     )
 

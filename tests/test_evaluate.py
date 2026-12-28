@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 import pytest
 
 from meridian import baseline
-from meridian.evaluate import evaluate, load_formats, score, summary
+from meridian.evaluate import evaluate, load_formats, same, score, summary
 from meridian.mappings import MappingSpec, apply_mapping
 
 FORMATS = load_formats()
@@ -34,6 +34,20 @@ def test_a_missing_unit_and_an_extra_field_are_counted():
                    data["samples"])
     assert result["correct"] == result["expected"] - 1
     assert result["spurious"] == 1
+
+
+def test_a_number_mapped_to_a_text_field_is_wrong_not_a_crash():
+    data = FORMATS["plain_metric"]
+    fields = {k: dict(v) for k, v in data["expected"]["fields"].items()}
+    fields["speed_kmh"] = {"path": fields["vehicle_id"]["path"]}
+    result = score({**data["expected"], "fields": fields}, data["expected"],
+                   data["samples"])
+    assert result["correct"] == result["expected"] - 1
+
+
+@pytest.mark.parametrize("other", ["41.5", None, [41.5]])
+def test_values_of_different_types_are_not_the_same(other):
+    assert not same([41.5], [other]) and not same([other], [41.5])
 
 
 def test_baseline_is_worse_than_perfect():
